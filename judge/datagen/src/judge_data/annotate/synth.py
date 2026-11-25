@@ -244,7 +244,7 @@ def run(a: argparse.Namespace) -> None:
     log(f"{n_ok} training records -> {out}; N/A {n_na}, failed {n_bad}, skipped {len(skipped)}; "
         f"judgments -> {jpath}")
 
-    # One file per split (train, test_axis, test_lang), so training on <out stem>.train.jsonl never
+    # One file per split (train, test), so training on <out stem>.train.jsonl never
     # sees a rubric the library held out.
     handles, n_split = {}, Counter()
     with open(out) as f:

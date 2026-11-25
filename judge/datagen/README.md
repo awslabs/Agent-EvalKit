@@ -317,7 +317,7 @@ python -m judge_data.annotate --pairs out/pairs.jsonl --out out/output.jsonl \
 ```
 
 This writes `output.jsonl` with every record, the same records split into `output.train.jsonl`,
-`output.test_axis.jsonl` and `output.test_lang.jsonl` (the splits below, without `test_trace`), and
+`output.test.jsonl` (the splits below, without `test_trace`), and
 `output.judgments.jsonl`.
 
 Matched pairs:
@@ -394,8 +394,7 @@ above. The splits are:
 | Split | What is held out |
 |---|---|
 | `test_trace` | A hash chosen share of all traces (`--trace-cut`, per 10,000, default 500). Every record on a chosen trace is held out. |
-| `test_lang` | Every rubric the library held out on language. |
-| `test_axis` | Every other rubric the library held out, on concept or scale family. |
+| `test` | Every rubric the library held out, on concept, scale family or language. The `slices/` id lists still let you read each axis on its own. |
 | `train` | Everything else. |
 
 The library decides which rubrics are held out, and synthesized records use the same rule, so a held

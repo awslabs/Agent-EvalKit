@@ -10,12 +10,12 @@ adds the one cut a per rubric field cannot express, a held out trace.
                training is not an unseen trace. Matching only: a synthesized trace is written for
                one rubric, so the rubric cut already covers it.
 
-  test_lang    Every rubric the library held out on language. Written as its own file, and
-               `--fold-lang-into-train` gives it up on purpose.
+  test         Every rubric the library held out, on concept, scale family or language.
+               `--fold-lang-into-train` puts the rubrics held out only on language back into
+               training on purpose. The language of each record stays in the slices, so the
+               language probe can still be read on its own.
 
-  test_axis    Every other rubric the library held out, on concept or scale family.
-
-Precedence when a record qualifies for more than one: trace, then language, then axis. The size of
+A record on a held out trace goes to test_trace whatever its rubric. The size of
 each held out set is set where the library is built (`rubric_build --holdout-fraction`,
 `--holdout-scale-families`, `--holdout-languages`).
 """
@@ -76,14 +76,12 @@ def plan(library_path: Path, trace_ids: set[str], trace_cut: int = TRACE_CUT) ->
 
 
 def assign(meta: dict, p: dict, fold_lang_into_train: bool = False) -> str:
-    """Which split one record belongs to. Precedence: trace, language, axis, train."""
+    """Which split one record belongs to: test_trace, test or train."""
     if meta.get("trace_id") in p["test_traces"]:
         return "test_trace"
     rid = meta["rubric_id"]
-    if rid in p["test_lang_rubrics"] and not fold_lang_into_train:
-        return "test_lang"
-    if rid in p["test_axis_rubrics"]:
-        return "test_axis"
+    if rid in p["test_axis_rubrics"] or (rid in p["test_lang_rubrics"] and not fold_lang_into_train):
+        return "test"
     return "train"
 
 
@@ -144,7 +142,7 @@ def report(records: list[dict]) -> None:
     for c in per.values():
         tot_by.update(c)
     print(f"\n  {'split':12s} {'total':>9s} " + " ".join(f"{lv:>14s}" for lv in levels))
-    for sp in ("train", "test_trace", "test_axis", "test_lang"):
+    for sp in ("train", "test_trace", "test"):
         c = per.get(sp)
         if not c:
             continue

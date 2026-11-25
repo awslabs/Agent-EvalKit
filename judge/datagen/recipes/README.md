@@ -13,15 +13,15 @@ Concepts (or seed rubrics) plus an agent registry go in. SFT records come out.
 |---|---|---|
 | 1. Rubric library | `python -m judge_data.rubric_build` | `rubric_library.jsonl`, `concepts.jsonl`, `rubric_build_report.json` |
 | 2. Trace synthesis | `python -m judge_data.trace_synth` | `pairs.jsonl` |
-| 3. Annotation | `python -m judge_data.annotate` | `output.jsonl`, `output.train.jsonl`, `output.test_axis.jsonl`, `output.test_lang.jsonl`, `output.judgments.jsonl` |
+| 3. Annotation | `python -m judge_data.annotate` | `output.jsonl`, `output.train.jsonl`, `output.test.jsonl`, `output.judgments.jsonl` |
 
 Stage 1 is skipped when you pass `--rubric-library`.
 
 Stage 1 cuts held out splits by concept, scale family and language. A share of the concepts is
 held out whole. Stages 2 and 3 cover every split unless you run them yourself with
 `--splits train`. `output.jsonl` holds every record, and annotation writes the same records again by
-split into `output.train.jsonl`, `output.test_axis.jsonl` (held out concepts and scale families) and
-`output.test_lang.jsonl` (held out languages). Train on the first. The matched path uses the same
+split into `output.train.jsonl` and `output.test.jsonl` (rubrics the library held out). Train on the
+first. The matched path uses the same
 split. Each record in `output.jsonl` is `{id, prompt, completion, meta}`, and `meta`
 holds `rubric_id, concept, level, n_levels, output_contract, agent_id, verdict, split, teacher`.
 See the main README for every schema.

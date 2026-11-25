@@ -98,8 +98,8 @@ def test_resplit_follows_the_library_and_catches_contamination(tmp_path):
     for r in recs:
         r["meta"]["split"] = resplit.assign(r["meta"], plan)
     # Every rubric the library held out stays out of train.
-    assert [r["meta"]["split"] for r in recs] == ["test_trace", "train", "test_axis", "test_axis",
-                                                   "test_lang", "test_axis", "train"]
+    assert [r["meta"]["split"] for r in recs] == ["test_trace", "train", "test", "test",
+                                                   "test", "test", "train"]
     # "fixed" is a train rubric of the held out family wide_14, which the library would not write.
     assert any("scale families" in p for p in resplit.check(recs, plan))
     clean = [r for r in recs if r["meta"]["rubric_id"] != "fixed" or r["meta"]["split"] != "train"]
@@ -118,5 +118,4 @@ def test_synth_and_matching_share_the_rubric_split(tmp_path):
     info = resplit.load_info(_library(tmp_path))
     synth = resplit.plan_from_info(info, trace_cut=0)
     assert {rid: resplit.assign({"rubric_id": rid}, synth) for rid in info} == {
-        "fixed": "train", "C1": "test_axis", "C2": "test_axis", "L1": "test_lang",
-        "W1": "test_axis", "T1": "train"}
+        "fixed": "train", "C1": "test", "C2": "test", "L1": "test", "W1": "test", "T1": "train"}

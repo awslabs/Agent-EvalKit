@@ -31,8 +31,7 @@ bash scripts/launch.sh configs/examples/qwen3.5-9b.yaml
 ```
 
 Point `data.train_path` in the training config at the `out/output.train.jsonl` that step 1 writes.
-`out/output.test_axis.jsonl` and `out/output.test_lang.jsonl` hold the records for rubrics the library held out,
-for evaluation.
+`out/output.test.jsonl` holds the records for rubrics the library held out, for evaluation.
 
 Then serve the checkpoint and score traces with it. See [`serve/`](serve/).
 

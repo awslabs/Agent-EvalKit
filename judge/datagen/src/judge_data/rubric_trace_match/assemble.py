@@ -4,7 +4,7 @@
         --rubric-library out/rubric_library.jsonl --out out/training
 
 One file holds every record, because a single source of truth avoids copies drifting apart. Beside
-it go materialised cuts for the splits (train, test_trace, test_axis, test_lang, see `resplit`),
+it go materialised cuts for the splits (train, test_trace, test, see `resplit`),
 id lists per axis value under slices/, and manifest.json.
 
 Every written record is `{id, prompt, completion, meta}` with `meta` holding
@@ -25,7 +25,7 @@ from judge_data.utils import stage
 # The axes worth pre-cutting. Everything else is reachable from the id lists.
 # Every split gets its own file. The three held out sets measure different things and pooling them
 # into one "test" number would average an unseen concept with an unseen trace.
-MATERIALISE = ["train", "test_trace", "test_axis", "test_lang"]
+MATERIALISE = ["train", "test_trace", "test"]
 
 
 def main() -> None:
@@ -42,7 +42,7 @@ def main() -> None:
     ap.add_argument("--no-fence", action="store_true",
                     help="store the target as bare JSON instead of fenced")
     ap.add_argument("--fold-lang-into-train", action="store_true",
-                    help="Put the held out language back into training")
+                    help="Put rubrics held out only on language back into training")
     ap.add_argument("--trace-cut", type=int, default=resplit.TRACE_CUT,
                     help="Per 10,000 traces, how many are held out as test_trace (0 for none)")
     a = ap.parse_args()
@@ -101,8 +101,7 @@ def main() -> None:
     trace_ids = {r["meta"]["trace_id"] for r in recs}
     plan = resplit.plan_from_info(info, trace_ids, trace_cut=a.trace_cut)
     print(f"\nsplit: {len(plan['test_traces']):,} held out traces of {len(trace_ids):,}, "
-          f"{len(plan['test_axis_rubrics'])} axis rubrics, {len(plan['test_lang_rubrics'])} "
-          f"language rubrics in the library")
+          f"{len(plan['test_axis_rubrics'] | plan['test_lang_rubrics'])} held out rubrics in the library")
     for r in recs:
         r["meta"]["split"] = resplit.assign(r["meta"], plan, a.fold_lang_into_train)
     problems = resplit.check(recs, plan, a.fold_lang_into_train)
