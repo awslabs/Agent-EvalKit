@@ -316,8 +316,9 @@ python -m judge_data.annotate --pairs out/pairs.jsonl --out out/output.jsonl \
     --rubric-library out/rubric_library.jsonl --agent-registry agent_registry.jsonl "${B[@]}"
 ```
 
-This writes `output.jsonl` with every record, the same records split by the rubric's library split into
-`output.train.jsonl` and `output.test.jsonl`, and `output.judgments.jsonl`.
+This writes `output.jsonl` with every record, the same records split into `output.train.jsonl`,
+`output.test_axis.jsonl` and `output.test_lang.jsonl` (the splits below, without `test_trace`), and
+`output.judgments.jsonl`.
 
 Matched pairs:
 
@@ -385,7 +386,7 @@ under a per agent cap. Sampling is stratified on the trace `tags` named by `--st
 The annotate step is the one described under `annotate` above, with matched pairs. Every stage
 appends as it goes, so a rerun resumes.
 
-`assemble` fences the targets, holds N/A judgements back in their own file, recomputes splits,
+`assemble` fences the targets, holds N/A judgements back in their own file, assigns splits,
 refuses to write a contaminated split, and writes `<name>.jsonl`, one file per split,
 `slices/<axis>=<value>.txt` id lists and `manifest.json`. Records keep the training record `meta`
 above. The splits are:
@@ -393,14 +394,15 @@ above. The splits are:
 | Split | What is held out |
 |---|---|
 | `test_trace` | A hash chosen share of all traces (`--trace-cut`, per 10,000, default 500). Every record on a chosen trace is held out. |
-| `test_lang` | Every rubric in a language the library held out. |
-| `test_axis` | Up to `--axis-concepts` held out concepts, and every rubric in `--axis-scale-families` (default `wide_14`). |
+| `test_lang` | Every rubric the library held out on language. |
+| `test_axis` | Every other rubric the library held out, on concept or scale family. |
 | `train` | Everything else. |
 
-A rubric in the library's train split never moves to `test_lang` or `test_axis`. If a train rubric
-carries a requested language or scale family, that value is not held out and `assemble` says so.
-The contamination checks assert that no held out trace, rubric, concept, language or scale family
-appears in train.
+The library decides which rubrics are held out, and synthesized records use the same rule, so a held
+out rubric never reaches training by either path. `test_trace` is the one split only matching has.
+Set the size of the other held out sets when you build the library, with `rubric_build
+--holdout-fraction`, `--holdout-scale-families` and `--holdout-languages`. The contamination checks
+assert that no held out trace, rubric, concept, language or scale family appears in train.
 
 `verify` checks every record for the contracts it claims: shape, id and meta agreement, score in
 the rubric's scale, reasoning stripped when labelled so, no leftover placeholder, no label leak.

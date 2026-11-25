@@ -73,8 +73,9 @@ def test_concepts_to_training_records(tmp_path, concepts_file, agents_file):
     assert {r["meta"]["teacher"] for r in rows} == {"mock"}
     judgments = read_jsonl(out / "output.judgments.jsonl")
     assert len(judgments) == len(pairs) and all(j["ok"] for j in judgments)
-    # Every rubric here is held out, so all records land in the test file and none in train.
-    assert len(read_jsonl(out / "output.test.jsonl")) == len(rows)
+    # Every concept here is held out, so all records land in test_axis and none in train.
+    assert len(read_jsonl(out / "output.test_axis.jsonl")) == len(rows)
+    assert {r["meta"]["split"] for r in rows} == {"test_axis"}
     assert not (out / "output.train.jsonl").exists()
 
 

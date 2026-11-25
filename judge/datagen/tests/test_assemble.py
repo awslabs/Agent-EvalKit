@@ -88,37 +88,35 @@ def _rec(rid, tid):
     return {"meta": {"rubric_id": rid, "trace_id": tid}}
 
 
-def test_resplit_plan_assign_and_contamination(tmp_path):
-    plan = resplit.plan(_library(tmp_path), {"tA", "tB"}, trace_cut=10000,
-                        scale_families={"wide_14"}, n_concepts=5)
+def test_resplit_follows_the_library_and_catches_contamination(tmp_path):
+    plan = resplit.plan(_library(tmp_path), {"tA", "tB"}, trace_cut=10000)
     assert plan["test_traces"] == {"tA", "tB"}  # cut at 100 percent
-    assert plan["held_langs"] == {"ja"}
-    assert plan["kept_concepts"] == {"k1"}
-    # A train rubric carries wide_14, so wide_14 cannot be held out and the train rubric stays put.
-    assert plan["held_families"] == set() and plan["not_held"]["scale_families"] == ["wide_14"]
+    assert plan["held_langs"] == {"ja"} and plan["held_concepts"] == {"k1"}
+    assert plan["held_families"] == {"wide_14"}
     recs = [_rec("fixed", "tA"), _rec("fixed", "t0"), _rec("C1", "t1"), _rec("C2", "t2"),
             _rec("L1", "t3"), _rec("W1", "t5"), _rec("T1", "t4")]
     for r in recs:
         r["meta"]["split"] = resplit.assign(r["meta"], plan)
+    # Every rubric the library held out stays out of train.
     assert [r["meta"]["split"] for r in recs] == ["test_trace", "train", "test_axis", "test_axis",
-                                                   "test_lang", "train", "train"]
-    assert resplit.check(recs, plan) == []
-    # A held out trace leaking into train is caught.
+                                                   "test_lang", "test_axis", "train"]
+    # "fixed" is a train rubric of the held out family wide_14, which the library would not write.
+    assert any("scale families" in p for p in resplit.check(recs, plan))
+    clean = [r for r in recs if r["meta"]["rubric_id"] != "fixed" or r["meta"]["split"] != "train"]
+    assert resplit.check(clean, plan) == []
     leak = _rec("T1", "tA")
     leak["meta"]["split"] = "train"
-    assert any("held out traces" in p for p in resplit.check(recs + [leak], plan))
-    # A held out concept leaking into train is caught.
+    assert any("held out traces" in p for p in resplit.check(clean + [leak], plan))
     leak = _rec("C1", "t9")
     leak["meta"]["split"] = "train"
-    assert any("held out concepts" in p for p in resplit.check(recs + [leak], plan))
+    assert any("held out concepts" in p for p in resplit.check(clean + [leak], plan))
     # Folding the language into train is allowed on purpose.
     assert resplit.assign(recs[4]["meta"], plan, fold_lang_into_train=True) == "train"
 
 
-def test_resplit_holds_out_scale_family_without_train_carrier(tmp_path):
-    lib = tmp_path / "lib.jsonl"
-    rows = [l for l in _library(tmp_path).read_text().splitlines()
-            if json.loads(l)["rubric_id"] != "fixed"]
-    lib.write_text("\n".join(rows) + "\n")
-    plan = resplit.plan(lib, set(), scale_families={"wide_14"}, n_concepts=0)
-    assert plan["held_families"] == {"wide_14"} and "W1" in plan["test_axis_rubrics"]
+def test_synth_and_matching_share_the_rubric_split(tmp_path):
+    info = resplit.load_info(_library(tmp_path))
+    synth = resplit.plan_from_info(info, trace_cut=0)
+    assert {rid: resplit.assign({"rubric_id": rid}, synth) for rid in info} == {
+        "fixed": "train", "C1": "test_axis", "C2": "test_axis", "L1": "test_lang",
+        "W1": "test_axis", "T1": "train"}

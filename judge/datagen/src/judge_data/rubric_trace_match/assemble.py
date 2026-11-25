@@ -32,7 +32,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--annotated", action="append", required=True,
                     help="An annotation output directory (annotate on matched pairs), repeatable")
-    ap.add_argument("--rubric-library", required=True, help="Rubric library JSONL, for resplitting")
+    ap.add_argument("--rubric-library", required=True, help="Rubric library JSONL, whose split decides the held out rubrics")
     ap.add_argument("--out", required=True)
     ap.add_argument("--name", default=None, help="File stem, default is the output directory name")
     ap.add_argument("--keep-na", action="store_true",
@@ -41,17 +41,10 @@ def main() -> None:
                          "prompt's own schema forbids. They are written to a separate file.")
     ap.add_argument("--no-fence", action="store_true",
                     help="store the target as bare JSON instead of fenced")
-    ap.add_argument("--keep-corpus-split", action="store_true",
-                    help="Use the library's per rubric split field as is. Off by default because "
-                         "it cannot express a held out trace set")
     ap.add_argument("--fold-lang-into-train", action="store_true",
                     help="Put the held out language back into training")
     ap.add_argument("--trace-cut", type=int, default=resplit.TRACE_CUT,
-                    help="Per 10,000 traces, how many are held out as test_trace")
-    ap.add_argument("--axis-scale-families", default=",".join(sorted(resplit.KEEP_SCALE_FAMILIES)),
-                    help="Held out scale families kept in test_axis, comma separated")
-    ap.add_argument("--axis-concepts", type=int, default=resplit.N_CONCEPTS,
-                    help="Held out concepts kept in test_axis")
+                    help="Per 10,000 traces, how many are held out as test_trace (0 for none)")
     a = ap.parse_args()
 
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
@@ -103,30 +96,24 @@ def main() -> None:
                                    ensure_ascii=False) + "\n")
         print(f"held back {len(na)} N/A records in {na_path.name}, not part of training")
 
-    # Recompute the split. See resplit.py for why the library field alone cannot do this.
+    # The library decides which rubrics are held out. Held out traces are added here, see resplit.py.
     info = resplit.load_info(Path(a.rubric_library))
-    if not a.keep_corpus_split:
-        trace_ids = {r["meta"]["trace_id"] for r in recs}
-        plan = resplit.plan(Path(a.rubric_library), trace_ids, trace_cut=a.trace_cut,
-                            scale_families={x for x in a.axis_scale_families.split(",") if x},
-                            n_concepts=a.axis_concepts)
-        print(f"\nresplit: {len(plan['test_traces']):,} held out traces of "
-              f"{len(trace_ids):,}, {len(plan['test_axis_rubrics'])} axis rubrics "
-              f"over {len(plan['kept_concepts'])} concepts, "
-              f"{len(plan['test_lang_rubrics'])} language rubrics")
-        if any(plan["not_held"].values()):
-            print(f"  not held out because a train rubric carries them: {plan['not_held']}")
-        for r in recs:
-            r["meta"]["split"] = resplit.assign(r["meta"], plan, a.fold_lang_into_train)
-        problems = resplit.check(recs, plan, a.fold_lang_into_train)
-        resplit.report(recs)
-        if problems:
-            # Refuse to write. A contaminated split turns every later measurement into a claim about
-            # memorisation that reads as a claim about generalisation.
-            for pr in problems:
-                print(f"  CONTAMINATION: {pr}")
-            raise SystemExit("split is contaminated, nothing written")
-        print("  contamination checks passed")
+    trace_ids = {r["meta"]["trace_id"] for r in recs}
+    plan = resplit.plan_from_info(info, trace_ids, trace_cut=a.trace_cut)
+    print(f"\nsplit: {len(plan['test_traces']):,} held out traces of {len(trace_ids):,}, "
+          f"{len(plan['test_axis_rubrics'])} axis rubrics, {len(plan['test_lang_rubrics'])} "
+          f"language rubrics in the library")
+    for r in recs:
+        r["meta"]["split"] = resplit.assign(r["meta"], plan, a.fold_lang_into_train)
+    problems = resplit.check(recs, plan, a.fold_lang_into_train)
+    resplit.report(recs)
+    if problems:
+        # Refuse to write. A contaminated split turns every later measurement into a claim about
+        # memorisation that reads as a claim about generalisation.
+        for pr in problems:
+            print(f"  CONTAMINATION: {pr}")
+        raise SystemExit("split is contaminated, nothing written")
+    print("  contamination checks passed")
 
     # Stable order so the file is reproducible: source, level, id.
     recs.sort(key=lambda r: (r["meta"]["source"], r["meta"]["level"], r["id"]))

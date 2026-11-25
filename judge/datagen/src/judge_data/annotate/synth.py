@@ -32,6 +32,7 @@ from collections import Counter
 from pathlib import Path
 
 from judge_data.clients import client_from_args
+from judge_data.rubric_trace_match import resplit
 from judge_data.utils.io import log
 from judge_data.utils.jsonx import extract_json
 
@@ -183,6 +184,9 @@ def run(a: argparse.Namespace) -> None:
         judge_p = judge_prompt(rubric, ev)
         prompts.append(annotator_prompt(rubric, ev) if a.allow_na else judge_p)
         meta.append({"pair": pair, "rubric": rubric, "judge_prompt": judge_p})
+    # The same split as the matched path, from the library, with no held out traces.
+    plan = resplit.plan_from_info({m["rubric"]["rubric_id"]: resplit.rubric_info(m["rubric"])
+                                   for m in meta}, trace_cut=0)
     reasons = Counter(s["why"] for s in skipped)
     log(f"{len(prompts)} prompts built, {len(skipped)} pairs skipped: {dict(reasons.most_common(5))}")
 
@@ -234,13 +238,14 @@ def run(a: argparse.Namespace) -> None:
                 "completion": [{"role": "assistant",
                                 "content": contracts.target(j["reasoning"], value, contract)}],
                 "meta": final_meta({**rubric, "agent_id": pair.get("agent_id"), "verdict": label,
-                                    "output_contract": contract, "teacher": teacher}),
+                                    "output_contract": contract, "teacher": teacher,
+                                    "split": resplit.assign({"rubric_id": rubric["rubric_id"]}, plan)}),
             }, ensure_ascii=False) + "\n")
     log(f"{n_ok} training records -> {out}; N/A {n_na}, failed {n_bad}, skipped {len(skipped)}; "
         f"judgments -> {jpath}")
 
-    # The library holds some rubrics out as test. Split the records the same way, so training on
-    # <out stem>.train.jsonl never sees a held out rubric.
+    # One file per split (train, test_axis, test_lang), so training on <out stem>.train.jsonl never
+    # sees a rubric the library held out.
     handles, n_split = {}, Counter()
     with open(out) as f:
         for line in f:
