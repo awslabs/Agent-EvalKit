@@ -3,11 +3,10 @@ from judge_data.rubric_build import render, variants
 
 
 def _rubrics():
-    """One rubric in each layout: `{context}` slots and `<<MARKER>>` sections."""
+    """Rubrics at every level."""
     scale = [{"label": "No", "definition": "n"}, {"label": "Yes", "definition": "y"}]
-    recs = [render.render_record(f"r{i}", "c", "TRACE", "Judge.", scale, {}) for i in range(20)]
-    return [next(r for r in recs if "<<" not in r["rendered_prompt"]),
-            next(r for r in recs if "<<" in r["rendered_prompt"])]
+    return [render.render_record(f"r{i}", "c", lv, "Judge.", scale, {})
+            for i, lv in enumerate(("SESSION", "TRACE", "TOOL_CALL"))]
 
 
 def test_every_contract_keeps_criteria_and_slots():

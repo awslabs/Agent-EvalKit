@@ -173,18 +173,10 @@ same schema.
 | `split`, `holdout_axes` | `train` or `test`, and why (`concept`, `scale_family`, `language`). |
 | `exclude_reason` | Optional. Later stages skip a rubric that has one. |
 
-A rendered prompt uses one of two placeholder spellings, `<<CONVERSATION_CONTEXT>>` style markers
-or `{context}` style slots. `annotate.render.fill` reads the spelling from the prompt itself.
-The renderer (`rubric_build.render`) has two layouts:
-
-| Layout | Shape |
-|---|---|
-| `sectioned` | Evidence first in sections under `<<CONVERSATION_CONTEXT>>` style markers, then the task, the scale as a bullet list, and a JSON schema output block. |
-| `compact` | Task prose with `{context}` style slots under headings, the scale as one `label: definition` line, and an indented JSON schema output block. |
-
-The library build renders half the rubrics as `sectioned` and half as `compact`, chosen by a hash
-of the rubric id. A rubric whose prose holds a literal brace is always `sectioned`. The layout is
-not stored in the record.
+A rendered prompt is the task prose with `{context}` style evidence slots under headings, the scale
+as one `label: definition` line, and an indented JSON schema output block. Whether the evidence
+comes before or after the task, and the heading over the conversation, vary by a hash of the rubric
+id. A literal brace in the prose becomes a parenthesis, so the prompt stays safe for `str.format()`.
 
 ### Pairs from trace synthesis
 

@@ -15,10 +15,10 @@ def test_render_record_slots_match_level(level, rid):
     spec = generate.sample_spec(random.Random(rid), level).as_dict()
     r = render.render_record(rid, "a concept", level, "Judge the thing.", SCALE, spec)
     assert validate.check_schema(r) == []
-    assert r["placeholders"] == [n for _h, n, *_ in render.EVIDENCE[level]]
-    markers = "<<" in r["rendered_prompt"]
-    for _h, name, _o, _c, marker in render.EVIDENCE[level]:
-        assert (marker if markers else "{" + name + "}") in r["rendered_prompt"]
+    assert r["placeholders"] == [n for _h, n in render.EVIDENCE[level]]
+    for _h, name in render.EVIDENCE[level]:
+        assert "{" + name + "}" in r["rendered_prompt"]
+    assert "<<" not in r["rendered_prompt"] and "IMPORTANT" not in r["rendered_prompt"]
     assert set(r) <= set(assemble.LIBRARY_FIELDS)
     assert "output_enum" not in r  # categorical scale, so the answer is the label
 
@@ -30,38 +30,24 @@ def test_render_is_deterministic():
     assert a == b
 
 
-def test_both_layouts_occur():
-    styles = {"<<" in render.render_record(f"x{i}", "c", "TRACE", "t", SCALE, {})["rendered_prompt"]
-              for i in range(20)}
-    assert styles == {True, False}
+def test_literal_braces_become_parentheses():
+    r = render.render_record("b0", "c", "TRACE", "Return {x} as is.", SCALE, {})
+    assert "Return (x) as is." in r["rendered_prompt"] and validate.check_schema(r) == []
 
 
-def test_literal_brace_forces_sectioned_layout():
-    for i in range(20):
-        r = render.render_record(f"b{i}", "c", "TRACE", "Return {x} as is.", SCALE, {})
-        assert "<<CONVERSATION_CONTEXT>>" in r["rendered_prompt"]
+def test_evidence_order_varies():
+    firsts = {render.render_record(f"x{i}", "c", "TRACE", "t", SCALE, {})["rendered_prompt"]
+              .startswith("t") for i in range(30)}
+    assert firsts == {True, False}
 
 
-def test_sectioned_layout_separates_sections():
-    r = next(r for r in (render.render_record(f"s{i}", "c", "TRACE", "t", SCALE, {})
-                         for i in range(20)) if "<<" in r["rendered_prompt"])
-    assert "</context>\n\n### Assistant Turn" in r["rendered_prompt"]
-    assert "</assistant_response>\n\n## Evaluation Task" in r["rendered_prompt"]
-
-
-def test_compact_numeric_answers_by_value():
-    assert render.output_enum(NUM_SCALE, "compact") == [0.0, 1.0]
-    assert render.output_enum(NUM_SCALE, "sectioned") == ["Low", "High"]
+def test_numeric_answers_by_value():
+    assert render.output_enum(NUM_SCALE) == [0.0, 1.0]
+    assert render.output_enum(SCALE) == ["Bad", "Good"]
     p = render.render_compact("Judge it.\n{context}", NUM_SCALE)
     assert "0.0: low, 1.0: high" in p and '"type": "float"' in p
-    compact = next(r for r in (render.render_record(f"n{i}", "c", "TRACE", "t", NUM_SCALE, {})
-                               for i in range(40)) if "<<" not in r["rendered_prompt"])
-    assert compact["output_enum"] == [0.0, 1.0] and compact["scale_type"] == "numerical"
-
-
-def test_output_block_enum_and_style():
-    s = render.output_block(["A", "B"], style={"fence": True, "quote": "backtick_or"})
-    assert '"enum": ["A", "B"]' in s and "`A` or `B`" in s and "```\n{" in s
+    r = render.render_record("n0", "c", "TRACE", "t", NUM_SCALE, {})
+    assert r["output_enum"] == [0.0, 1.0] and r["scale_type"] == "numerical"
 
 
 def test_normalize_scale():

@@ -173,10 +173,10 @@ def main() -> None:
                 miss = render.unfillable(rec)
                 if miss:
                     flag("template has an unfillable placeholder", rid, str(sorted(miss)))
-                if "<<" in rec.get("rendered_prompt", ""):
-                    for slot, marker in render.MARKERS.items():
-                        if marker in prompt:
-                            flag("marker left unfilled", rid, marker)
+                left = sorted(f"{{{s}}}" for s in render.SLOTS if f"{{{s}}}" in rec["rendered_prompt"]
+                              and f"{{{s}}}" in prompt)
+                if left:
+                    flag("slot left unfilled", rid, str(left))
             else:
                 flag("meta.rubric_id is not in the corpus", rid, str(m.get("rubric_id")))
 

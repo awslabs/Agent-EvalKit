@@ -34,13 +34,13 @@ from judge_data.utils.jsonx import extract_json
 
 
 def pick_rubrics(recs: list[dict], n: int | None, seed: int) -> list[dict]:
-    """All rubrics, or `n` of them spread over level and placeholder style."""
+    """All rubrics, or `n` of them spread over level."""
     if not n:
         return recs
     rng = random.Random(seed)
     buckets = defaultdict(list)
     for r in recs:
-        buckets[(r.get("level"), "<<" in r.get("rendered_prompt", ""))].append(r)
+        buckets[r.get("level")].append(r)
     keys = sorted(buckets, key=str)
     out, i = [], 0
     while len(out) < n and any(buckets[k] for k in keys):

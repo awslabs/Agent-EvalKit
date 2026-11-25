@@ -5,16 +5,16 @@ from judge_data.rubric_build import validate
 def test_check_schema_errors():
     errs = validate.check_schema({"rubric_id": "x", "concept": "c", "level": "TRACE",
                                   "score_enum": ["A", "A"],
-                                  "rendered_prompt": "<<CONVERSATION_CONTEXT>> <<JUDGED_TOOL_CALL>>"})
+                                  "rendered_prompt": "{context} {tool_turn}"})
     assert "duplicate labels in score_enum" in errs
     assert any("missing evidence slots" in e for e in errs)
     assert any("unexpected placeholders" in e for e in errs)
-    mixed = validate.check_schema({"rubric_id": "x", "concept": "c", "level": "SESSION",
-                                   "score_enum": ["A", "B"],
-                                   "rendered_prompt": "<<CONVERSATION_CONTEXT>> {available_tools}"})
-    assert any("mixes" in e for e in mixed)
+    marker = validate.check_schema({"rubric_id": "x", "concept": "c", "level": "SESSION",
+                                    "score_enum": ["A", "B"], "placeholders": ["context"],
+                                    "rendered_prompt": "<<SOME_MARKER>> {context}"})
+    assert any("unexpected placeholders" in e for e in marker)
     ok = {"rubric_id": "x", "concept": "c", "level": "SESSION", "score_enum": ["A", "B"],
-          "placeholders": ["context"], "rendered_prompt": "<<CONVERSATION_CONTEXT>>"}
+          "placeholders": ["context"], "rendered_prompt": "{context}"}
     assert validate.check_schema(ok) == []
     assert any(e.startswith("invalid level") for e in validate.check_schema({"level": "X"}))
 

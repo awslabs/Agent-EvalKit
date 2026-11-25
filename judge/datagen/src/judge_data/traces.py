@@ -150,8 +150,8 @@ def render_context(t: Trace, upto_turn: int | None = None,
                    scrub: Callable[[str], str] | None = None) -> str:
     """Render the conversation. `upto_turn` and `upto_call` truncate for TRACE and TOOL_CALL.
 
-    The surface form here is invented. A rubric prompt only gives a slot, `{context}` or
-    `<<CONVERSATION_CONTEXT>>`, and your evaluation service's own serialiser fills it. So a model
+    The surface form here is invented. A rubric prompt only gives a slot, `{context}`, and your
+    evaluation service's own serialiser fills it. So a model
     trained on one fixed layout can start keying on `Turn N:` as a structural anchor and break when
     the service emits something else. `turn_labels` switches the numbered headers off, and callers
     are expected to vary it across records so the model learns to read a conversation rather than to

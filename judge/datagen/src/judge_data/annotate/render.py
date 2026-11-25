@@ -1,27 +1,17 @@
-"""Fill evidence into rubric prompts.
-
-Handles both placeholder styles, ``<<MARKER>>`` markers and ``{slot}`` slots. The prompt text
-says which one it uses.
-"""
+"""Fill evidence into rubric prompts, whose evidence slots are written `{context}` style."""
 from __future__ import annotations
 
 import json
 import re
 from pathlib import Path
 
-# slot name -> marker
-MARKERS = {
-    "context": "<<CONVERSATION_CONTEXT>>",
-    "assistant_turn": "<<ASSISTANT_FINAL_TURN>>",
-    "available_tools": "<<AVAILABLE_TOOLS_CATALOG>>",
-    "tool_turn": "<<JUDGED_TOOL_CALL>>",
-}
-
-# For detecting unfilled <<MARKERS>>
-MARKER_RE = re.compile(r"<<([A-Z_]+)>>")
+# The evidence slots a rubric prompt can carry.
+SLOTS = ("context", "assistant_turn", "available_tools", "tool_turn")
 
 # For detecting unfilled {slot} placeholders
 PLACEHOLDER_RE = re.compile(r"\{([a-z_][a-z0-9_]*)\}")
+# A `<<MARKER>>` style placeholder is not a slot this filler knows.
+MARKER_RE = re.compile(r"<<([A-Z_]+)>>")
 
 
 def load_rubric(path: str | Path, rubric_id: str) -> dict:
@@ -34,26 +24,15 @@ def load_rubric(path: str | Path, rubric_id: str) -> dict:
 
 
 def fill(rubric: dict, evidence: dict[str, str]) -> str:
-    """Substitute evidence into the rubric's rendered prompt.
-
-    Two placeholder styles exist, and the prompt itself says which one it uses:
-    - ``<<CONVERSATION_CONTEXT>>`` style markers
-    - ``{context}`` style slots
-
-    Evidence keys use the short slot names: context, assistant_turn,
-    available_tools, tool_turn. For marker prompts, uppercase ``<<MARKER>>``
-    keys (CONVERSATION_CONTEXT etc.) are also accepted.
-    """
+    """Substitute evidence into the rubric's rendered prompt. Evidence keys are the slot names:
+    context, assistant_turn, available_tools, tool_turn. One pass over the template, so evidence that
+    itself contains a placeholder is not filled again."""
     p = rubric["rendered_prompt"]
-    # One pass over the template, so evidence that itself contains a placeholder is not filled again.
-    if MARKER_RE.search(p):
-        by_marker = {m[2:-2]: evidence[s] for s, m in MARKERS.items() if s in evidence}
-        by_marker.update({k: v for k, v in evidence.items() if MARKER_RE.fullmatch(f"<<{k}>>")})
-        return MARKER_RE.sub(lambda m: by_marker.get(m.group(1), m.group(0)), p)
-    slots = re.compile("|".join(re.escape("{" + s + "}") for s in MARKERS if s in evidence) or r"(?!)")
+    slots = re.compile("|".join(re.escape("{" + s + "}") for s in SLOTS if s in evidence) or r"(?!)")
     return slots.sub(lambda m: evidence[m.group(0)[1:-1]], p)
 
 
 def unfillable(record: dict) -> set[str]:
     """Placeholders in the template that nothing here knows how to fill."""
-    return set(PLACEHOLDER_RE.findall(record["rendered_prompt"])) - set(MARKERS)
+    p = record["rendered_prompt"]
+    return (set(PLACEHOLDER_RE.findall(p)) - set(SLOTS)) | {f"<<{m}>>" for m in MARKER_RE.findall(p)}

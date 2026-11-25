@@ -23,8 +23,8 @@ source-available license, or modified terms. The `agent_id` field of each record
 Concept labels that came from public seed rubrics were reduced to a short statement of what is measured, and every
 rubric was written fresh from its label, so no seed rubric is reproduced here. We checked every file for runs of eight
 or more words shared with the seed rubrics. The only matches are short stock phrases, such as "the information in the
-response is supported by", in 2 of the 104 rubrics and 5 of the 118 record concepts. None of the 100 sample concepts
-matches.
+response is supported by", in 3 of the 118 record concepts. None of the 104 rubrics and none of the 100 sample
+concepts matches.
 
 | File | Records | What it is |
 |---|---:|---|
@@ -68,7 +68,9 @@ One rubric per line.
 | `placeholders` | The evidence the rubric reads: `context`, `assistant_turn`, `available_tools`, or `tool_turn` |
 | `rendered_prompt` | The full judge prompt with the evidence left as placeholders |
 
-The placeholders in `rendered_prompt`, written `<<CONVERSATION_CONTEXT>>` or `{context}`, are where the evidence goes.
+Every scale runs from worst to best, so the first label is the lowest score.
+
+The placeholders in `rendered_prompt`, written `{context}`, `{assistant_turn}`, `{available_tools}` and `{tool_turn}`, are where the evidence goes.
 `judge/serve/score.py` and the annotation step fill them in. Every training record already has them filled.
 
 A rubric's `rendered_prompt` always asks for its own JSON reply format. Annotation then rewrites that format into one

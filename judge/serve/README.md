@@ -20,23 +20,23 @@ Use `--tensor-parallel-size 2` or more for 27B models. Set `--max-model-len` to 
 ```bash
 cd judge/datagen && uv venv && uv pip install -e . && cd ../serve
 ../datagen/.venv/bin/python score.py --base-url http://localhost:8000/v1 --model judge \
-    --rubric-library ../examples/rubrics.sample.jsonl --rubric-id gen_01895 \
+    --rubric-library ../examples/rubrics.sample.jsonl --rubric-id gen_00864 \
     --evidence example_evidence.json
 ```
 
 The reply is one JSON object:
 
 ```json
-{"ok": true, "na": false, "score": "Partial Compliance", "reasoning": "...", "reply_quotes_reasoning": false,
- "rubric_id": "gen_01895", "output_tokens": 347}
+{"ok": true, "na": false, "score": "Partially Fulfilled", "reasoning": "...", "reply_quotes_reasoning": false,
+ "rubric_id": "gen_00864", "output_tokens": 232}
 ```
 
 `na` is true when the judge answered N/A. `reply_quotes_reasoning` is true when the reply quotes reasoning tags such as
 `<thinking>`. When scoring fails, `ok` is false and `why` says what went wrong.
 
 `example_evidence.json` is a short flight search where the agent lists a 13:05 departure although the user asked for
-flights after 3pm. Rubric `gen_01895` asks whether the final output meets each requirement of the task. A 4B judge trained
-with this pipeline on MiMo data answers `Partial Compliance` and names the 13:05 flight as the violation.
+flights after 3pm. Rubric `gen_00864` asks whether the session's end state fulfills the user's stated goal. A 4B judge
+trained with this pipeline on MiMo data answers `Partially Fulfilled` and names the 13:05 flight as the violation.
 
 ## Use it from your own evaluation code
 

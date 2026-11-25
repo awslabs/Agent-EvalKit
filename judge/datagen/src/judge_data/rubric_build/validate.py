@@ -36,23 +36,17 @@ def check_schema(rubric: dict) -> list[str]:
     if len(set(enum)) != len(enum):
         errors.append("duplicate labels in score_enum")
     # A rubric is a template: it must carry exactly the evidence slots it declares in
-    # `placeholders` (by default the slots of its level), in one spelling, and nothing a filler
-    # cannot fill. The spelling is read from the prompt itself, as `annotate.render.fill` does.
-    from judge_data.annotate.render import MARKERS
+    # `placeholders` (by default the slots of its level), and nothing a filler
+    # cannot fill.
     from judge_data.rubric_build.render import EVIDENCE
     prompt = rubric.get("rendered_prompt", "")
     level = rubric.get("level")
     if level in EVIDENCE:
-        markers = set(re.findall(r"<<([A-Z_]+)>>", prompt))
-        slots = set(re.findall(r"\{(context|assistant_turn|available_tools|tool_turn)\}", prompt))
-        if markers and slots:
-            errors.append("mixes <<MARKER>> and {slot} placeholders")
-        slot_of = {m.strip("<>"): n for n, m in MARKERS.items()}
-        unknown = {f"<<{m}>>" for m in markers if m not in slot_of}
-        if unknown:
-            errors.append(f"unexpected placeholders: {sorted(unknown)}")
-        found = {slot_of[m] for m in markers if m in slot_of} | slots
-        want = set(rubric.get("placeholders") or [n for _h, n, *_ in EVIDENCE[level]])
+        markers = set(re.findall(r"<<[A-Z_]+>>", prompt))
+        if markers:
+            errors.append(f"unexpected placeholders: {sorted(markers)}")
+        found = set(re.findall(r"\{(context|assistant_turn|available_tools|tool_turn)\}", prompt))
+        want = set(rubric.get("placeholders") or [n for _h, n in EVIDENCE[level]])
         judged = {"TRACE": "assistant_turn", "TOOL_CALL": "tool_turn"}.get(level)
         need = want | {"context"} | ({judged} if judged else set())
         if need - found:

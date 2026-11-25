@@ -1,7 +1,7 @@
 """Score one agent trace against one rubric with a judge served behind an OpenAI compatible endpoint.
 
     python score.py --base-url http://localhost:8000/v1 --model judge \
-        --rubric-library ../examples/rubrics.sample.jsonl --rubric-id gen_01895 \
+        --rubric-library ../examples/rubrics.sample.jsonl --rubric-id gen_00864 \
         --evidence example_evidence.json
 
 The evidence file maps slot names to text. A rubric lists the slots it reads in `placeholders`:

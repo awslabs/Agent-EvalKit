@@ -34,9 +34,9 @@ DOMAINS = [
 class Spec:
     """Describes how a single concept is turned into one rubric record.
 
-    `layout` and `include_important` are sampled but not rendered: `render.presentation` picks the
-    prompt layout and the important note per rubric id. `layout` still keeps the specs of one
-    concept apart in `sample_specs_for_concept`, and both draws keep the sampled stream stable.
+    `layout`, `include_important`, `scoring_heading` and `reasoning_desc` are retired axes. None of
+    them is rendered. They are still drawn so the sampled stream stays stable, and `layout` still
+    keeps the specs of one concept apart in `sample_specs_for_concept`.
     """
     scale_family: str
     n_levels: int

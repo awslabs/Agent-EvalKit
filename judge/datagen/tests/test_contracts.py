@@ -9,8 +9,8 @@ from judge_data.rubric_build import render
 ENUM = ["Bad", "Good"]
 
 
-def _prompt(fence=True):
-    return "Judge it.\n\n" + render.output_block(ENUM, style={"fence": fence})
+def _prompt():
+    return render.render_compact("Judge it.\n\n{context}", [{"label": e, "definition": e} for e in ENUM])
 
 
 @pytest.mark.parametrize("c", contracts.CONTRACTS)
@@ -36,7 +36,7 @@ def test_every_contract_applies_and_target_matches(c):
 
 
 def test_verdict_bare_drops_every_fence():
-    p = contracts.apply(_prompt(fence=True), "verdict_bare", ENUM)
+    p = contracts.apply(_prompt(), "verdict_bare", ENUM)
     assert "```" not in p and p.endswith(contracts.BARE_TAIL)
     assert '"verdict"' in p and '"score"' not in p
 

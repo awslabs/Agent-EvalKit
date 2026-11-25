@@ -29,19 +29,15 @@ def test_parse_flags_quoted_reasoning_tags():
     assert r["reply_quotes_reasoning"] is True
 
 
-def test_fill_both_layouts_and_unfillable():
+def test_fill_and_unfillable():
     ev = {"context": "CTX", "assistant_turn": "TURN"}
-    markers = {"rendered_prompt": "<<CONVERSATION_CONTEXT>> / <<ASSISTANT_FINAL_TURN>>"}
-    assert render.fill(markers, ev) == "CTX / TURN"
     inline = {"rendered_prompt": '{context} / {assistant_turn} {"a": 1}'}
     assert render.fill(inline, ev) == 'CTX / TURN {"a": 1}'
     assert render.unfillable({"rendered_prompt": "{context} {expected_output}"}) == {"expected_output"}
+    assert render.unfillable({"rendered_prompt": "<<SOME_MARKER>>"}) == {"<<SOME_MARKER>>"}
     # Evidence that quotes a placeholder is not filled a second time.
-    ev2 = {"context": "see {available_tools} and <<AVAILABLE_TOOLS_CATALOG>>", "available_tools": "T"}
-    assert render.fill({"rendered_prompt": "{context} | {available_tools}"}, ev2) == \
-        "see {available_tools} and <<AVAILABLE_TOOLS_CATALOG>> | T"
-    assert render.fill({"rendered_prompt": "<<CONVERSATION_CONTEXT>> | <<AVAILABLE_TOOLS_CATALOG>>"},
-                       ev2) == "see {available_tools} and <<AVAILABLE_TOOLS_CATALOG>> | T"
+    ev2 = {"context": "see {available_tools}", "available_tools": "T"}
+    assert render.fill({"rendered_prompt": "{context} | {available_tools}"}, ev2) == "see {available_tools} | T"
 
 
 def test_scrub_strip_and_leaks():
