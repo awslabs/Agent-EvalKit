@@ -184,7 +184,7 @@ rubric, the evidence, the tool list, and the output contract. The teacher scores
 the training target.
 
 ```bash title="Step 3 · annotate"
-# Pairs from step 2b: a JSONL file. Also writes output.train.jsonl and output.test.jsonl
+# Pairs from step 2b: a JSONL file. Also writes output.train.jsonl and the held out splits
 python -m judge_data.annotate --pairs out/pairs.jsonl --out out/output.jsonl \
     --rubric-library out/rubric_library.jsonl --agent-registry agent_registry.jsonl "${B[@]}"
 
