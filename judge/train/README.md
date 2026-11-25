@@ -192,7 +192,7 @@ These values are the defaults in `src/judge_train/config.py` and in every exampl
 | `seed` | 42 |
 | `attn_implementation` | flash_attention_2 |
 
-The two exceptions in the code defaults are `chat_template_kwargs` and `fsdp`.
+The three exceptions in the code defaults are `chat_template_kwargs`, `fsdp`, and `attn_implementation`.
 They are unset in code so a minimal config also works for other models and single-process runs.
 
 The global batch is `nodes x GPUs per node x per_device_train_batch_size x gradient_accumulation_steps`.
@@ -205,7 +205,9 @@ To keep 128 sequences per step on fewer GPUs, raise `gradient_accumulation_steps
 | 16 (2 nodes) | 8 |
 | 32 (4 nodes) | 4 |
 
-Activation checkpointing comes from `fsdp_activation_checkpointing: true` in the accelerate config.
+Activation checkpointing comes from `activation_checkpointing: true` under `training.fsdp_config`, which repeats
+the FSDP settings of `configs/accelerate/fsdp.yaml`. Keep the two in step: once `training.fsdp` is set, transformers
+builds the FSDP plugin from `training.fsdp_config`, and a setting missing there falls back to its default.
 Keep `training.gradient_checkpointing: false` when FSDP is on. Setting both can hang NCCL, and the config loader rejects it.
 
 ## Checkpoints

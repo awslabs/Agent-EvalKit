@@ -18,19 +18,20 @@ The two packages have separate environments, because training needs CUDA kernels
 ```bash
 # 1. Generate training data with any teacher model you can call
 cd datagen
-uv venv && uv pip install -e .
-B="--backend vllm --base-url http://localhost:8000/v1 --model-id <teacher-model>"
+uv venv && uv pip install -e . && source .venv/bin/activate
+B=(--backend vllm --base-url http://localhost:8000/v1 --model-id <teacher-model>)
 bash recipes/build_training_data.sh --concepts ../examples/concepts.sample.jsonl \
-    --agents ../examples/agents.sample.jsonl --out out --presentations 3 --traces-per-level 2 --verify $B
+    --agents ../examples/agents.sample.jsonl --out out --presentations 3 --traces-per-level 2 --verify "${B[@]}"
 
 # 2. Fine-tune
 cd ../train
-bash scripts/setup.sh
+bash scripts/setup.sh && source .venv/bin/activate
 python -m judge_train.data.prepare --config configs/examples/qwen3.5-9b.yaml --num-proc 32
 bash scripts/launch.sh configs/examples/qwen3.5-9b.yaml
 ```
 
-Point `data.train_path` in the training config at the `output.jsonl` that step 1 writes.
+Point `data.train_path` in the training config at the `out/output.train.jsonl` that step 1 writes. `out/output.test.jsonl`
+holds the records for rubrics the library held out, for evaluation.
 
 Then serve the checkpoint and score traces with it. See [`serve/`](serve/).
 

@@ -79,7 +79,11 @@ def run(a: argparse.Namespace) -> None:
     out.mkdir(parents=True, exist_ok=True)
     pool = client_from_args(a)
 
+    if not Path(a.rubric_library).exists():
+        raise SystemExit(f"--rubric-library {a.rubric_library} does not exist")
     recs = {r["rubric_id"]: r for r in read_jsonl(a.rubric_library)}
+    if not recs:
+        raise SystemExit(f"no rubrics in {a.rubric_library}")
     print(f"library: {len(recs)} rubrics from {Path(a.rubric_library).name}")
 
     pairs: dict[str, dict] = {}
@@ -115,8 +119,8 @@ def run(a: argparse.Namespace) -> None:
         rec = recs.get(p["rubric_id"])
         t = tby.get(p["trace_id"])
         if rec is None or t is None:
-            return {"id": p["id"], "ok": False, "why": "rubric or trace not found",
-                    "permanent": True}
+            # Not permanent: a rerun with the right library or trace directory should retry it.
+            return {"id": p["id"], "ok": False, "why": "rubric or trace not found"}
         if p["rubric_id"] in drop_rubrics or rec.get("exclude_reason"):
             return {"id": p["id"], "ok": False, "why": "rubric excluded from training data",
                     "permanent": True}

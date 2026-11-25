@@ -80,6 +80,8 @@ def main() -> None:
     print(f"rubrics: {len(recs)}  by level {dict(Counter(r.get('level') for r in recs))}")
 
     pool = tr.load_jsonl(a.traces)
+    if not pool:
+        raise SystemExit(f"no traces in {a.traces}")
     keys = tuple(k for k in a.strata.split(",") if k)
     if a.traces_limit and a.traces_limit < len(pool):
         chosen = sample.stratified(pool, a.traces_limit, seed=a.seed, keys=keys)

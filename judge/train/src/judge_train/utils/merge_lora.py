@@ -100,6 +100,8 @@ def merge_lora_to_bf16(
             shutil.copy2(f, dst_dir / f.name)
 
     if merged != len(targets):
+        # Drop the index so a rerun does not take the unmerged output as done.
+        (dst_dir / INDEX_FILE).unlink(missing_ok=True)
         raise RuntimeError(
             f"Merged {merged} modules but the adapter has {len(targets)} targets. "
             "The base and adapter key names do not match."

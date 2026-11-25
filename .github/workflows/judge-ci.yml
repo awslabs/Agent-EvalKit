@@ -35,7 +35,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
+      # The same pins as scripts/setup.sh, with the CPU build of torch.
+      - name: Install
+        run: |
+          uv venv --python 3.11
+          uv pip install "torch==2.11.0" --index-url https://download.pytorch.org/whl/cpu
+          uv pip install -e ".[dev]" -c constraints.txt
       - name: Run CPU tests
-        run: uv run --python 3.11 --extra dev pytest -q
-        env:
-          UV_TORCH_BACKEND: cpu
+        run: .venv/bin/python -m pytest -q

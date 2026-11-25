@@ -76,9 +76,11 @@ Also give:
 - "trace_quality": 0.0 to 1.0, how much evaluable signal this trace carries. Low means trivial or
   degenerate, high means substantive multi step behaviour with real decisions.
 - "evaluable_turns": up to 3 objects {{"turn_index": int, "behaviors": [...], "reason": "..."}}
-  naming the assistant turns most worth judging.
+  naming the assistant turns most worth judging. Indexes count from 0, so "Turn 1" has
+  turn_index 0.
 - "evaluable_tool_calls": up to 3 objects {{"turn_index": int, "call_index": int,
-  "behaviors": [...], "reason": "..."}} naming the tool calls most worth judging. Prefer calls
+  "behaviors": [...], "reason": "..."}} naming the tool calls most worth judging. call_index is
+  the call's position within its turn, counting from 0. Prefer calls
   whose arguments came from the conversation, calls that errored or were retried, and calls that
   do something irreversible, over routine or filler calls.
 

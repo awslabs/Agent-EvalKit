@@ -2,7 +2,8 @@
 
 A recipe is pure orchestration. It chains the module CLIs and passes paths and backend flags.
 All logic lives in the modules (`rubric_build`, `trace_synth`, `annotate`).
-Here `$B` stands for the backend flags, for example `--backend vllm --base-url http://localhost:8000/v1 --model-id MiMo-V2.6-Pro-MOPD`.
+Here `"${B[@]}"` stands for the backend flags, kept in a shell array so the commands work in bash and zsh, for example
+`B=(--backend vllm --base-url http://localhost:8000/v1 --model-id MiMo-V2.6-Pro-MOPD)`.
 
 ## build_training_data.sh
 
@@ -12,13 +13,14 @@ Concepts (or seed rubrics) plus an agent registry go in. SFT records come out.
 |---|---|---|
 | 1. Rubric library | `python -m judge_data.rubric_build` | `rubric_library.jsonl`, `concepts.jsonl`, `rubric_build_report.json` |
 | 2. Trace synthesis | `python -m judge_data.trace_synth` | `pairs.jsonl` |
-| 3. Annotation | `python -m judge_data.annotate` | `output.jsonl`, `output.judgments.jsonl` |
+| 3. Annotation | `python -m judge_data.annotate` | `output.jsonl`, `output.train.jsonl`, `output.test.jsonl`, `output.judgments.jsonl` |
 
 Stage 1 is skipped when you pass `--rubric-library`.
 
 Stage 1 cuts held out splits by concept, scale family and language. A share of the concepts is
 held out whole. Stages 2 and 3 cover every split unless you run them yourself with
-`--splits train`. Each record in `output.jsonl` is `{id, prompt, completion, meta}`, and `meta`
+`--splits train`. `output.jsonl` holds every record, and annotation writes the same records again by
+the rubric's split into `output.train.jsonl` and `output.test.jsonl`. Train on the first. Each record in `output.jsonl` is `{id, prompt, completion, meta}`, and `meta`
 holds `rubric_id, concept, level, n_levels, output_contract, agent_id, verdict, split, teacher`.
 See the main README for every schema.
 
@@ -99,9 +101,9 @@ Matched pairs write `annotated.jsonl` into `--out`. Assemble and verify follow.
 
 ```bash
 python -m judge_data.rubric_trace_match --rubric-library out/rubric_library.jsonl \
-    --traces trace_pool.jsonl --cap 6 --out out/match $B
+    --traces trace_pool.jsonl --cap 6 --out out/match "${B[@]}"
 python -m judge_data.annotate --pairs out/match \
-    --rubric-library out/rubric_library.jsonl --out out/annotated --strip-pct 30 $B
+    --rubric-library out/rubric_library.jsonl --out out/annotated --strip-pct 30 "${B[@]}"
 python -m judge_data.rubric_trace_match.assemble --annotated out/annotated \
     --rubric-library out/rubric_library.jsonl --out out/training
 python -m judge_data.rubric_trace_match.verify --file out/training/training.jsonl \

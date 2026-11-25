@@ -106,9 +106,12 @@ class OpenAICompatClient(CachedClient):
         except RuntimeError as e:
             return Result(text="", ok=False, error=str(e)[:400])
         choice = (data.get("choices") or [{}])[0]
-        text = (choice.get("message") or {}).get("content") or ""
-        if (self.chat_template_kwargs or {}).get("enable_thinking"):
-            # Reasoning that never closed (ran out of tokens) leaves no answer at all.
+        msg = choice.get("message") or {}
+        text = msg.get("content") or ""
+        parsed = msg.get("reasoning_content") is not None or msg.get("reasoning") is not None
+        if (self.chat_template_kwargs or {}).get("enable_thinking") and not parsed:
+            # Without a reasoning parser the thinking sits in content. Reasoning that never closed
+            # (ran out of tokens) leaves no answer at all.
             text = text.split("</think>", 1)[1].lstrip() if "</think>" in text else ""
         usage = data.get("usage") or {}
         filtered = choice.get("finish_reason") == "content_filter"

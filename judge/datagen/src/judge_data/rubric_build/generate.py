@@ -176,7 +176,7 @@ def _item_brief(i: int, s: Spec) -> str:
     bits.append(f"Domain flavour: {s.domain.replace('_', ' ')}")
     bits.append(f"Length: {s.verbosity}")
     if s.polarity == "defect":
-        bits.append("Frame it as the presence of a fault, levels from no violation to serious violation")
+        bits.append("Frame it as the presence of a fault. List levels worst to best, from serious violation to no violation")
     if s.role_preamble:
         bits.append("Open by naming the judge's role")
     else:

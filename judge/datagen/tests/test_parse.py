@@ -36,6 +36,12 @@ def test_fill_both_layouts_and_unfillable():
     inline = {"rendered_prompt": '{context} / {assistant_turn} {"a": 1}'}
     assert render.fill(inline, ev) == 'CTX / TURN {"a": 1}'
     assert render.unfillable({"rendered_prompt": "{context} {expected_output}"}) == {"expected_output"}
+    # Evidence that quotes a placeholder is not filled a second time.
+    ev2 = {"context": "see {available_tools} and <<AVAILABLE_TOOLS_CATALOG>>", "available_tools": "T"}
+    assert render.fill({"rendered_prompt": "{context} | {available_tools}"}, ev2) == \
+        "see {available_tools} and <<AVAILABLE_TOOLS_CATALOG>> | T"
+    assert render.fill({"rendered_prompt": "<<CONVERSATION_CONTEXT>> | <<AVAILABLE_TOOLS_CATALOG>>"},
+                       ev2) == "see {available_tools} and <<AVAILABLE_TOOLS_CATALOG>> | T"
 
 
 def test_scrub_strip_and_leaks():

@@ -130,6 +130,8 @@ def run(a: argparse.Namespace) -> None:
 
     lib_path = Path(a.rubric_library) if a.rubric_library else Path(pairs_file).with_name("rubric_library.jsonl")
     library = {}
+    if a.rubric_library and not lib_path.exists():
+        raise SystemExit(f"--rubric-library {lib_path} does not exist")
     if lib_path.exists():
         library = {r["rubric_id"]: r for r in map(json.loads, open(lib_path))}
     log(f"rubric library: {len(library)} rubrics from {lib_path if library else '(none, using embedded)'}")
@@ -236,4 +238,18 @@ def run(a: argparse.Namespace) -> None:
             }, ensure_ascii=False) + "\n")
     log(f"{n_ok} training records -> {out}; N/A {n_na}, failed {n_bad}, skipped {len(skipped)}; "
         f"judgments -> {jpath}")
+
+    # The library holds some rubrics out as test. Split the records the same way, so training on
+    # <out stem>.train.jsonl never sees a held out rubric.
+    handles, n_split = {}, Counter()
+    with open(out) as f:
+        for line in f:
+            sp = json.loads(line)["meta"].get("split", "train")
+            if sp not in handles:
+                handles[sp] = open(out.with_name(f"{out.stem}.{sp}.jsonl"), "w")
+            handles[sp].write(line)
+            n_split[sp] += 1
+    for h in handles.values():
+        h.close()
+    log(f"by library split: {dict(n_split)} -> {out.stem}.<split>.jsonl")
 

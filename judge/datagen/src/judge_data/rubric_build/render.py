@@ -232,6 +232,9 @@ def render_sectioned(task: str, scale: list[dict], level: str, enum: list[str],
     return "\n".join(parts)
 
 
+NA_LABELS = ("N/A", "NA", "NOT APPLICABLE")
+
+
 def normalize_scale(scale_raw: list, numeric: bool) -> list[dict] | None:
     """Clean a generated scale: label + definition (+ value for numeric), worst to best."""
     if not isinstance(scale_raw, list) or len(scale_raw) < 2:
@@ -240,6 +243,8 @@ def normalize_scale(scale_raw: list, numeric: bool) -> list[dict] | None:
     for s in scale_raw:
         if not isinstance(s, dict) or not str(s.get("label", "")).strip():
             return None
+        if str(s["label"]).strip().upper() in NA_LABELS:
+            continue  # N/A is its own answer at annotation time, not a point on the scale
         item = {"label": str(s["label"]).strip(), "definition": str(s.get("definition", "")).strip()}
         if numeric:
             try:
@@ -247,6 +252,8 @@ def normalize_scale(scale_raw: list, numeric: bool) -> list[dict] | None:
             except (KeyError, TypeError, ValueError):
                 return None
         out.append(item)
+    if len(out) < 2:
+        return None
     if numeric and [x["value"] for x in out] == sorted((x["value"] for x in out), reverse=True):
         out.reverse()
     if len({x["label"] for x in out}) != len(out):

@@ -45,21 +45,13 @@ def fill(rubric: dict, evidence: dict[str, str]) -> str:
     keys (CONVERSATION_CONTEXT etc.) are also accepted.
     """
     p = rubric["rendered_prompt"]
-
+    # One pass over the template, so evidence that itself contains a placeholder is not filled again.
     if MARKER_RE.search(p):
-        # Try <<UPPERCASE>> keys first
-        for marker in MARKER_RE.findall(p):
-            if marker in evidence:
-                p = p.replace(f"<<{marker}>>", evidence[marker])
-        # Then try slot-name keys mapped to markers
-        for slot, marker in MARKERS.items():
-            if slot in evidence:
-                p = p.replace(marker, evidence[slot])
-    else:
-        for slot in MARKERS:
-            if slot in evidence:
-                p = p.replace("{" + slot + "}", evidence[slot])
-    return p
+        by_marker = {m[2:-2]: evidence[s] for s, m in MARKERS.items() if s in evidence}
+        by_marker.update({k: v for k, v in evidence.items() if MARKER_RE.fullmatch(f"<<{k}>>")})
+        return MARKER_RE.sub(lambda m: by_marker.get(m.group(1), m.group(0)), p)
+    slots = re.compile("|".join(re.escape("{" + s + "}") for s in MARKERS if s in evidence) or r"(?!)")
+    return slots.sub(lambda m: evidence[m.group(0)[1:-1]], p)
 
 
 def unfillable(record: dict) -> set[str]:

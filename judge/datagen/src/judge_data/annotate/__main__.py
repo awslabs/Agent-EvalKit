@@ -2,11 +2,11 @@
 
     # synthesized pairs, one JSONL from trace_synth
     python -m judge_data.annotate --pairs out/pairs.jsonl --out out/output.jsonl \\
-        --rubric-library out/rubric_library.jsonl --agent-registry agent_registry.jsonl $B
+        --rubric-library out/rubric_library.jsonl --agent-registry agent_registry.jsonl "${B[@]}"
 
     # matched pairs, one or more directories from rubric_trace_match
     python -m judge_data.annotate --pairs out/match --out out/annotated \\
-        --rubric-library out/rubric_library.jsonl --strip-pct 30 $B
+        --rubric-library out/rubric_library.jsonl --strip-pct 30 "${B[@]}"
 
 The source is read from --pairs. A file means synthesized pairs. One or more directories mean
 matched pairs. `--source` overrides the detection.

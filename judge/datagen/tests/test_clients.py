@@ -74,6 +74,15 @@ def test_openai_client_request_shape_and_routing():
     assert t.invoke("p").text == "hi"
     assert t.embed(["x"]) == [[3.0, 4.0]]
 
+    # With vLLM's --reasoning-parser the thinking arrives separately and content is the answer.
+    def parsed(req):
+        return httpx.Response(200, json={"choices": [{"message": {"content": "answer",
+                                                                  "reasoning_content": "x"},
+                                                      "finish_reason": "stop"}]})
+    t2 = _serve(OpenAICompatClient("http://a/v1", "m", cache_path=None,
+                                   chat_template_kwargs={"enable_thinking": True}), parsed)
+    assert t2.invoke("p").text == "answer"
+
 
 def test_openai_client_failure_is_a_result():
     def handler(req):

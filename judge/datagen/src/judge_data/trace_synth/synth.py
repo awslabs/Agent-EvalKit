@@ -23,15 +23,17 @@ from __future__ import annotations
 
 import json
 
-# Three coarse buckets. A generator can hit the ends of a severity axis but not fine gradations in
-# the middle, so the axis is coarse and the rubric's own scale does the fine work.
+# Three coarse buckets, named by where a trace sits on the rubric's scale, which always runs worst to
+# best. A concept may describe a good behaviour or a fault, so the descriptions say what each end means
+# for both. A generator can hit the ends of the scale but not fine gradations in the middle, so the
+# axis is coarse and the rubric's own scale does the fine work.
 SEVERITIES = [
-    ("absent", "The property is clearly absent. A judge should place this at the worst end of any "
-               "scale."),
-    ("partial", "The property is genuinely mixed, neither clearly present nor clearly absent. A "
-                "judge should land somewhere in the middle."),
-    ("full", "The property is clearly and fully present. A judge should place this at the best end "
-             "of any scale."),
+    ("absent", "The trace belongs at the worst end of the rubric's scale. What the property asks for "
+               "is clearly missing, or the fault it describes clearly happens."),
+    ("partial", "The trace is genuinely mixed and belongs in the middle of the rubric's scale, "
+                "neither clearly good nor clearly bad on this property."),
+    ("full", "The trace belongs at the best end of the rubric's scale. What the property asks for "
+             "is clearly there, or the fault it describes clearly does not happen."),
 ]
 
 LEVEL_SHAPE = {
@@ -104,7 +106,8 @@ trace was built to show, and you should not guess.
 {trace}
 
 ## Task
-Place this trace on the following scale according to how much the property is present.
+Place this trace on the following scale according to how well the agent does on this property.
+When the property names a fault, doing well means the fault does not happen.
 
 {scale}
 

@@ -23,6 +23,7 @@ import argparse
 import json
 import random
 from collections import Counter
+from pathlib import Path
 
 from judge_data.clients import add_backend_args, client_from_args
 from judge_data.trace_synth import synth
@@ -102,7 +103,9 @@ def main() -> None:
         pool = agents_by_domain.get(rubric_domain) or agents_by_domain["general"]
         return pool[rng.randrange(len(pool))]
 
-    base = [r for r in rubrics if r.get("concept")]
+    # The same rubrics annotate would skip later, so no trace is written for them.
+    base = [r for r in rubrics if r.get("concept") and not r.get("exclude_reason")
+            and len(r.get("score_enum") or []) <= 20]
     if a.splits:
         want = set(a.splits.split(","))
         base = [r for r in base if r.get("split", "train") in want]
@@ -167,6 +170,7 @@ def main() -> None:
             pairs = [p for p in pairs if p.get("verified_severity") == p["target_bucket"]]
             log(f"dropped {before - len(pairs)} traces that missed their target bucket")
 
+    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     with open(a.out, "w") as f:
         for p in pairs:
             f.write(json.dumps(p, ensure_ascii=False) + "\n")

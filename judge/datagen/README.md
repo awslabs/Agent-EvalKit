@@ -64,7 +64,7 @@ raises. A failed call comes back as `Result(ok=False, error=...)`.
 All examples below use a self-hosted model behind vLLM.
 
 ```bash
-B="--backend vllm --base-url http://localhost:8000/v1 --model-id MiMo-V2.6-Pro-MOPD"
+B=(--backend vllm --base-url http://localhost:8000/v1 --model-id MiMo-V2.6-Pro-MOPD)
 ```
 
 ## Input schemas
@@ -82,7 +82,7 @@ The open release ships concepts, not seed rubrics.
 | Field | Required | Meaning |
 |---|---|---|
 | `concept` | yes | A short statement of the observable property being measured. |
-| `concept_id` | no | Unique id. Default `c<line number>`. |
+| `concept_id` | no | Unique id. Default `c` plus the 0-based line number, as in `c00000`. |
 | `level` | no | `SESSION`, `TRACE` or `TOOL_CALL`. Default `TRACE`. |
 | `domain` | no | Pins the domain flavour, for example `finance`. Otherwise one is sampled per rubric. |
 | `polarity` | no | `defect` frames every rubric as the presence of a fault. |
@@ -234,14 +234,14 @@ From a concept list:
 
 ```bash
 python -m judge_data.rubric_build --concepts concepts.jsonl --out out/rubric_library.jsonl \
-    --presentations 3 $B
+    --presentations 3 "${B[@]}"
 ```
 
 From seed rubrics:
 
 ```bash
 python -m judge_data.rubric_build --seeds seed_rubrics.jsonl --out out/rubric_library.jsonl \
-    --filter-unjudgeable --functional-test 20 $B
+    --filter-unjudgeable --functional-test 20 "${B[@]}"
 ```
 
 Stages: seeds to concept labels, clean room relabel, clustering into a registry, optional
@@ -268,7 +268,7 @@ trace evidence. The existing library is not modified.
 
 ```bash
 python -m judge_data.rubric_build.gapfill --library out/rubric_library.jsonl \
-    --out out/gapfill_library.jsonl --presentations 5 $B
+    --out out/gapfill_library.jsonl --presentations 5 "${B[@]}"
 cat out/rubric_library.jsonl out/gapfill_library.jsonl > out/rubric_library_full.jsonl
 ```
 
@@ -278,14 +278,15 @@ check).
 
 ### rubric_build.variants
 
-Library level output format variants, one record per variant, with id `<rubric_id>#<variant>`.
-`annotate` re-serves contracts on its own, so this is optional. Annotate only `base`,
-`schema_unfenced` and `numeric` variants directly, since the others do not ask for `reasoning` and
-`score`. `--skip-no-task` copies rubrics without task prose as they are.
+Library level output contract variants, one record per contract, with id `<rubric_id>#<contract>`.
+The contracts are the same seven that `annotate` applies to training records (`native`, `score_only`,
+`verdict_fenced`, `verdict_bare`, `score_first`, `keyvalue`, `xml`), and `native` keeps the base id.
+`annotate` applies them on its own, so this is optional. Use it when an evaluation harness needs one
+rubric file per contract. `--skip-no-task` copies rubrics without task prose as they are.
 
 ```bash
 python -m judge_data.rubric_build.variants --library out/rubric_library.jsonl \
-    --out out/rubric_library.variants.jsonl --variants base,schema_unfenced,nonjson_xml
+    --out out/rubric_library.variants.jsonl --variants native,score_first,xml
 ```
 
 ### rubric_build.rerender
@@ -303,7 +304,7 @@ python -m judge_data.rubric_build.rerender --library out/rubric_library.jsonl
 ```bash
 python -m judge_data.trace_synth --rubric-library out/rubric_library.jsonl \
     --agent-registry agent_registry.jsonl --out out/pairs.jsonl \
-    --traces-per-level 2 --verify $B
+    --traces-per-level 2 --verify "${B[@]}"
 ```
 
 `--verify` places each trace on absent, partial or full with an independent call that is not told
@@ -320,16 +321,17 @@ Synthesized pairs:
 
 ```bash
 python -m judge_data.annotate --pairs out/pairs.jsonl --out out/output.jsonl \
-    --rubric-library out/rubric_library.jsonl --agent-registry agent_registry.jsonl $B
+    --rubric-library out/rubric_library.jsonl --agent-registry agent_registry.jsonl "${B[@]}"
 ```
 
-This writes `output.jsonl` and `output.judgments.jsonl`.
+This writes `output.jsonl` with every record, the same records split by the rubric's library split into
+`output.train.jsonl` and `output.test.jsonl`, and `output.judgments.jsonl`.
 
 Matched pairs:
 
 ```bash
 python -m judge_data.annotate --pairs out/match \
-    --rubric-library out/rubric_library.jsonl --out out/annotated --strip-pct 30 $B
+    --rubric-library out/rubric_library.jsonl --out out/annotated --strip-pct 30 "${B[@]}"
 ```
 
 This writes `annotated.jsonl` into the `--out` directory. Run `rubric_trace_match.assemble` on it
@@ -370,15 +372,15 @@ Match, annotate, assemble, verify:
 
 ```bash
 python -m judge_data.rubric_trace_match --rubric-library out/rubric_library.jsonl \
-    --traces trace_pool.jsonl --traces-limit 5000 --cap 6 --out out/match $B
+    --traces trace_pool.jsonl --traces-limit 5000 --cap 6 --out out/match "${B[@]}"
 
 python -m judge_data.annotate --pairs out/match \
-    --rubric-library out/rubric_library.jsonl --out out/annotated --strip-pct 30 $B
+    --rubric-library out/rubric_library.jsonl --out out/annotated --strip-pct 30 "${B[@]}"
 
 python -m judge_data.rubric_trace_match.assemble --annotated out/annotated \
     --rubric-library out/rubric_library.jsonl --out out/training
 
-python -m judge_data.rubric_trace_match.verify --file out/training/training.jsonl \
+python -m judge_data.rubric_trace_match.verify --annotated out/annotated \
     --rubric-library out/rubric_library.jsonl
 ```
 
@@ -410,9 +412,10 @@ appears in train.
 
 `verify` checks every record for the contracts it claims: shape, id and meta agreement, score in
 the rubric's scale, reasoning stripped when labelled so, no leftover placeholder, no label leak.
-`--teacher MODEL` also flags records judged by another model. It checks matched pair output only
-(`--annotated` or an assembled `--file`). Synthesized records use other ids and re-served output
-contracts, so its checks do not fit them.
+`--teacher MODEL` also flags records judged by another model. It exits with status 1 when any hard
+violation is found. It checks matched pair output only. Run it on `--annotated` for every check. An
+assembled `--file` keeps fewer meta fields, so the reasoning, layout and id checks are skipped there.
+Synthesized records use other ids and re-served output contracts, so its checks do not fit them.
 
 ### Recipe
 
@@ -421,7 +424,7 @@ contracts, so its checks do not fit them.
 
 ```bash
 bash recipes/build_training_data.sh --concepts concepts.jsonl --agents agent_registry.jsonl \
-    --out out --presentations 3 --traces-per-level 2 --verify $B
+    --out out --presentations 3 --traces-per-level 2 --verify "${B[@]}"
 ```
 
 ## Embeddings

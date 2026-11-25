@@ -73,6 +73,9 @@ def test_concepts_to_training_records(tmp_path, concepts_file, agents_file):
     assert {r["meta"]["teacher"] for r in rows} == {"mock"}
     judgments = read_jsonl(out / "output.judgments.jsonl")
     assert len(judgments) == len(pairs) and all(j["ok"] for j in judgments)
+    # Every rubric here is held out, so all records land in the test file and none in train.
+    assert len(read_jsonl(out / "output.test.jsonl")) == len(rows)
+    assert not (out / "output.train.jsonl").exists()
 
 
 def test_seeds_path_runs_clean_room(tmp_path):
@@ -168,8 +171,8 @@ def test_gapfill_rerender_variants(tmp_path, concepts_file):
 
     var = tmp_path / "variants.jsonl"
     run("judge_data.rubric_build.variants", "--library", str(lib), "--out", str(var),
-        "--variants", "base,numeric,nonjson_xml", "--skip-no-task", cwd=tmp_path)
+        "--variants", "native,score_first,xml", "--skip-no-task", cwd=tmp_path)
     rows = read_jsonl(var)
     check_library(rows)
     assert len(rows) == 3 * len(after)
-    assert any(r["rubric_id"].endswith("#nonjson_xml") for r in rows)
+    assert any(r["rubric_id"].endswith("#xml") for r in rows)

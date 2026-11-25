@@ -70,6 +70,9 @@ def test_normalize_scale():
     rev = render.normalize_scale([{"label": "hi", "value": 1}, {"label": "lo", "value": 0}], True)
     assert [x["label"] for x in rev] == ["lo", "hi"]
     assert render.normalize_scale([{"label": "a"}, {"label": "b", "value": "x"}], True) is None
+    na = render.normalize_scale([{"label": "bad"}, {"label": "good"}, {"label": "N/A"}], False)
+    assert [x["label"] for x in na] == ["bad", "good"]
+    assert render.normalize_scale([{"label": "bad"}, {"label": "n/a"}], False) is None
 
 
 def test_specs_for_concept_vary_and_pin_domain():

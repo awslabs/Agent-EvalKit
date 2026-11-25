@@ -11,6 +11,10 @@ def test_severities_follow_scale_positions():
                                                             "full", "full"]
     assert [synth.coarse_bucket(i, 2) for i in range(2)] == ["absent", "full"]
     assert "level 3 of 5" in sev[2][1] and "genuinely mixed" in sev[2][1]
+    # Buckets are scale positions, so a concept that names a fault reads the right way round.
+    assert "worst end" in sev[0][1] and "fault it describes clearly happens" in sev[0][1]
+    assert "best end" in sev[4][1] and "fault it describes clearly does not happen" in sev[4][1]
+    assert "the fault does not happen" in synth.build_verify_prompt("c", "t")
 
 
 def test_build_prompt_variation_and_tools():

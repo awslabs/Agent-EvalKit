@@ -203,6 +203,8 @@ def main() -> None:
         print(f"  {k:18s}", {str(kk): f"{100*v/t:.1f}%" for kk, v in c.most_common(8)})
     hard = sum(v for k, v in fail.items() if "informational" not in k)
     print(f"\nhard violations {hard:,} of {ok:,} usable records")
+    if hard:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

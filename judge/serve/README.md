@@ -27,8 +27,12 @@ cd judge/datagen && uv venv && uv pip install -e . && cd ../serve
 The reply is one JSON object:
 
 ```json
-{"ok": true, "na": false, "score": "Partial Compliance", "reasoning": "...", "rubric_id": "gen_01895", "output_tokens": 347}
+{"ok": true, "na": false, "score": "Partial Compliance", "reasoning": "...", "reply_quotes_reasoning": false,
+ "rubric_id": "gen_01895", "output_tokens": 347}
 ```
+
+`na` is true when the judge answered N/A. `reply_quotes_reasoning` is true when the reply quotes reasoning tags such as
+`<thinking>`. When scoring fails, `ok` is false and `why` says what went wrong.
 
 `example_evidence.json` is a short flight search where the agent lists a 13:05 departure although the user asked for
 flights after 3pm. Rubric `gen_01895` asks whether the final output meets each requirement of the task. A 4B judge trained

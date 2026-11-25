@@ -38,6 +38,12 @@ training:
   bf16: true
   gradient_checkpointing: false  # activation checkpointing comes from configs/accelerate/fsdp.yaml
   fsdp: full_shard
+  # Repeat these from configs/accelerate/fsdp.yaml. Once `fsdp` is set, transformers builds the FSDP
+  # plugin from fsdp_config, and any setting missing here falls back to its own default.
+  fsdp_config:
+    cpu_ram_efficient_loading: true
+    backward_prefetch: backward_pre
+    activation_checkpointing: true
   save_strategy: steps
   save_steps: 1000
   save_total_limit: 2
