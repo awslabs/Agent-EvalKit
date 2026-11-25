@@ -85,13 +85,13 @@ steps 1, 2b, and 3 in order:
 ```bash title="Generate training data in one run"
 cd judge/datagen
 # Backend flags that every stage takes: which endpoint and which teacher model to call
-B="--backend vllm --base-url http://localhost:8000/v1 --model-id MiMo-V2.6-Pro-MOPD"
+B=(--backend vllm --base-url http://localhost:8000/v1 --model-id MiMo-V2.6-Pro-MOPD)
 
 bash recipes/build_training_data.sh --concepts concepts.jsonl --agents agent_registry.jsonl \
-    --out out --presentations 3 --traces-per-level 2 --verify $B
+    --out out --presentations 3 --traces-per-level 2 --verify "${B[@]}"
 ```
 
-`$B` stands in for those flags in every command in this post. The command above is sized for a quick check. At full
+`"${B[@]}"` stands in for those flags in every command in this post. The command above is sized for a quick check. At full
 scale, with MiMo as the teacher, our example run produced:
 
 <Stats items={[
@@ -111,28 +111,29 @@ concepts, across 16 application domains. It is built in three moves:
 2. **Reduce them to concepts.** A concept is one sentence that says what to measure, such as "the agent kept acting
    after the task was already complete". The teacher extracts one from each seed, tags it as session, trace, or tool
    call, and merges duplicates.
-3. **Write new rubrics from each concept.** The pipeline samples a scale, label words, a domain, and a writing style,
-   and the teacher writes several rubrics per concept in one call, each different from the last.
+3. **Write new rubrics from each concept.** The pipeline samples a scale shape, a domain, and a writing style, and
+   the teacher writes the label words and several rubrics per concept in one call, each different from the last.
 
 Why not train on the seeds directly? Public rubrics mostly share one shape: about 90% use a numeric scale, and
 only about 6% judge an agent rather than a single response. Rewriting from
 concepts lets us choose the shape and the level. The level also tells step 2 what kind of trace to find or write.
 
 Two steps are optional. `gapfill` writes session and tool-call concepts when your seeds lack them, and
-`--functional-test` runs a sample of rubrics through the teacher and flags any that give every trace the same score.
+`--functional-test` runs a sample of rubrics through the teacher once and reports how many replies parse and land on
+the rubric's scale.
 
 ```bash title="Step 1 · rubric_build"
 # From a concept list, such as the one we release
 python -m judge_data.rubric_build --concepts concepts.jsonl --out out/rubric_library.jsonl \
-    --presentations 3 $B
+    --presentations 3 "${B[@]}"
 
 # Or from seed rubrics of your own: extract concepts, merge duplicates, then write rubrics
 python -m judge_data.rubric_build --seeds seed_rubrics.jsonl --out out/rubric_library.jsonl \
-    --filter-unjudgeable --functional-test 20 $B
+    --filter-unjudgeable --functional-test 20 "${B[@]}"
 
 # Add session and tool-call concepts the library lacks
 python -m judge_data.rubric_build.gapfill --library out/rubric_library.jsonl \
-    --out out/gapfill_library.jsonl --presentations 5 $B
+    --out out/gapfill_library.jsonl --presentations 5 "${B[@]}"
 ```
 
 We release the 2,320 concepts and a sample of 104 rubrics. Point the pipeline at the concept list to rebuild a library
@@ -141,11 +142,12 @@ like ours with your own teacher.
 ## Step 2a: Pair rubrics with traces you already have
 
 If you have a pool of agent traces, `rubric_trace_match` picks traces for each rubric. A rubric about refund limits
-should see conversations about refunds, so sampling is stratified to give each rubric a spread of relevant traces. The output is a list of rubric-trace pairs that goes straight to annotation.
+should see conversations about refunds, so the teacher scores how relevant each trace is to each rubric and the
+matcher keeps the best traces, up to `--cap` per rubric. The output is a list of rubric-trace pairs that goes straight to annotation.
 
 ```bash title="Step 2a · rubric_trace_match"
 python -m judge_data.rubric_trace_match --rubric-library out/rubric_library.jsonl \
-    --traces trace_pool.jsonl --cap 6 --out out/match $B
+    --traces trace_pool.jsonl --cap 6 --out out/match "${B[@]}"
 ```
 
 The trace pool is any JSONL file in the pipeline's trace schema, which the
@@ -164,15 +166,15 @@ looking for, so most pairs end up at the same, unremarkable score. That is the m
 - **A target score level** from that rubric's scale, such as "partially grounded" or "looped", given by name and by
   its position on the scale.
 
-With `--verify`, a separate call that is not told the target reads the trace and places it on the scale. With
-`--drop-mismatch`, traces that miss their target are dropped.
+With `--verify`, a separate call that is not told the target reads the trace and says whether it sits at the bad end,
+the middle, or the good end of the scale. With `--drop-mismatch`, traces that land in the wrong part are dropped.
 Because the pipeline picks the level, every rubric gets examples across its whole scale, including the rare failures
 that a collected pool almost never contains.
 
 ```bash title="Step 2b · trace_synth"
 python -m judge_data.trace_synth --rubric-library out/rubric_library.jsonl \
     --agent-registry agent_registry.jsonl --out out/pairs.jsonl \
-    --traces-per-level 2 --verify --drop-mismatch $B
+    --traces-per-level 2 --verify --drop-mismatch "${B[@]}"
 ```
 
 ## Step 3: Annotate
@@ -182,13 +184,13 @@ rubric, the evidence, the tool list, and the output contract. The teacher scores
 the training target.
 
 ```bash title="Step 3 · annotate"
-# Pairs from step 2b: a JSONL file
+# Pairs from step 2b: a JSONL file. Also writes output.train.jsonl and output.test.jsonl
 python -m judge_data.annotate --pairs out/pairs.jsonl --out out/output.jsonl \
-    --rubric-library out/rubric_library.jsonl --agent-registry agent_registry.jsonl $B
+    --rubric-library out/rubric_library.jsonl --agent-registry agent_registry.jsonl "${B[@]}"
 
 # Pairs from step 2a: a directory, then split into train and test files
 python -m judge_data.annotate --pairs out/match --out out/annotated \
-    --rubric-library out/rubric_library.jsonl --strip-pct 30 $B
+    --rubric-library out/rubric_library.jsonl --strip-pct 30 "${B[@]}"
 python -m judge_data.rubric_trace_match.assemble --annotated out/annotated \
     --rubric-library out/rubric_library.jsonl --out out/training
 ```
