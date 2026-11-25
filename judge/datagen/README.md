@@ -111,7 +111,7 @@ restated. Generated rubrics that share any 8 word n-gram with any seed are dropp
 Not shipped. `trace_synth` reads it, and so does `annotate` on synthesized pairs.
 
 ```json
-{"agent_id": "example/shop-assistant", "source_repo": "https://github.com/example/shop-assistant", "system_prompt": "You help customers with orders.", "tools": [{"name": "get_order", "description": "Look up an order", "parameters": {"type": "object"}}], "framework": "langgraph", "domain": "customer_support"}
+{"agent_id": "example/shop-assistant", "source_repo": "https://github.com/example/shop-assistant", "system_prompt": "You help customers with orders.", "tools": [{"name": "get_order", "description": "Look up an order", "parameters": {"type": "object"}}], "framework": "langgraph", "domain": "customer_service"}
 ```
 
 | Field | Meaning |
@@ -121,7 +121,7 @@ Not shipped. `trace_synth` reads it, and so does `annotate` on synthesized pairs
 | `system_prompt` | The agent's system prompt. The first 500 characters go into the synthesis prompt. |
 | `tools` | Tool names, or objects with `name`, `description` and optionally `parameters`. Up to 12 are used. |
 | `framework` | Agent framework name. Informational. |
-| `domain` | Used to match agents to rubric domains, for example `customer_support` plays `customer_service` rubrics. Unknown domains fall back to `general`. |
+| `domain` | One of the rubric domains (`customer_service`, `finance`, `general`, ...). A rubric is played by an agent of its own domain, or by a `general` agent when its domain has none. |
 | `goal` | Optional scenario text. Default: "Complete a task in the `<domain>` domain". |
 
 ### Trace pool

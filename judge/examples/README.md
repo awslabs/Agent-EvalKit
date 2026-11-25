@@ -10,7 +10,7 @@ the exact formats, so you can check your own runs against them.
 | Traces, judge reasoning and scores in `training_records.sample.jsonl` | Written by MiMo-V2.6-Pro-MOPD | Model under MIT ([XiaomiMiMo/MiMo-V2.6-Pro-MOPD](https://huggingface.co/XiaomiMiMo/MiMo-V2.6-Pro-MOPD)) |
 | Agent system prompts and tool definitions inside those traces | 76 open-source agent repositories | MIT (47) or Apache-2.0 (29), each listed with its copyright notice in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) |
 | Rubrics in `rubrics.sample.jsonl` and concepts in `concepts.sample.jsonl` | Written by MiMo-V2.6-Pro-MOPD | Model under MIT |
-| Agent profiles in `agents.sample.jsonl` | 8 of the open-source repositories above | MIT or Apache-2.0, listed in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) |
+| Agent profiles in `agents.sample.jsonl` | 27 open-source agent repositories | MIT or Apache-2.0, listed in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) |
 | Prompt layout around each rubric | This repository's renderer | Apache-2.0 |
 
 The sample files are released under this repository's Apache-2.0 license. Third-party material inside the traces
@@ -31,7 +31,7 @@ concepts matches.
 | `training_records.sample.jsonl` | 118 | Training records, spread across evaluation level and output contract |
 | `rubrics.sample.jsonl` | 104 | Rubrics from the library, spread across level and scale shape |
 | `concepts.sample.jsonl` | 100 | Rubric concepts, the input the rubric generator starts from |
-| `agents.sample.jsonl` | 8 | Agent profiles for trace synthesis, the `--agents` input |
+| `agents.sample.jsonl` | 27 | Agent profiles for trace synthesis, the `--agents` input |
 
 ## Training records
 
@@ -84,9 +84,13 @@ Pass a concept file to the rubric generator with `--concepts` to build rubrics f
 ## Agents
 
 One agent profile per line: `agent_id`, `source_repo`, `system_prompt`, `tools` (each with `name` and `description`),
-`framework`, and `domain`. Pass the file to `trace_synth` or the recipe with `--agents`. The profiles come from 8 of
+`framework`, and `domain`. Pass the file to `trace_synth` or the recipe with `--agents`. The profiles come from 27 of
 the open-source repositories in `THIRD_PARTY_NOTICES.md`, under MIT or Apache-2.0. Each `system_prompt` is the first
 500 characters of the agent's prompt, the same length the training traces were synthesized from.
+
+`domain` is one of the rubric domains, so `trace_synth` can give a rubric an agent from its own domain. The sample
+holds two agents for most domains and one for security, HR and insurance. No open-source agent we found is built for
+legal work, so legal rubrics are played by a general agent.
 
 With the sample concepts and agents you can run the whole recipe without any data of your own:
 

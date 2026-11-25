@@ -30,26 +30,6 @@ from judge_data.trace_synth import synth
 from judge_data.utils.io import log, read_jsonl
 from judge_data.utils.jsonx import extract_json
 
-# Agent registry domains -> rubric domains, so a finance rubric is played by a finance agent.
-AGENT_TO_RUBRIC_DOMAIN = {
-    "healthcare": "healthcare_medical",
-    "legal_analysis": "legal",
-    "financial_analysis": "finance",
-    "code_review": "software_engineering",
-    "debugging": "software_engineering",
-    "api_integration": "software_engineering",
-    "customer_support": "customer_service",
-    "trip_planning": "travel_booking",
-    "hiring": "hr_recruiting",
-    "security_audit": "security",
-    "content_writing": "creative_writing",
-    "market_research": "general",
-    "web_research": "general",
-    "social_media": "general",
-    "project_management": "general",
-}
-
-
 def agent_seed(agent: dict) -> dict:
     dom = agent.get("domain") or "general"
     return {
@@ -95,7 +75,7 @@ def main() -> None:
     agents_by_domain: dict[str, list[dict]] = {}
     for ag in agents:
         d = ag.get("domain") or "general"
-        agents_by_domain.setdefault(AGENT_TO_RUBRIC_DOMAIN.get(d, d), []).append(ag)
+        agents_by_domain.setdefault(d, []).append(ag)
     if not agents_by_domain.get("general"):
         agents_by_domain["general"] = agents
 

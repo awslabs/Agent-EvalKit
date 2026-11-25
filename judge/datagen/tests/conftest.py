@@ -14,10 +14,10 @@ AGENTS = [
      "system_prompt": "You help customers with orders.",
      "tools": [{"name": "get_order", "description": "Look up an order"},
                {"name": "refund_order", "description": "Refund an order"}],
-     "framework": "langgraph", "domain": "customer_support"},
+     "framework": "langgraph", "domain": "customer_service"},
     {"agent_id": "example/research-bot", "source_repo": "https://github.com/example/research-bot",
      "system_prompt": "You research topics on the web.", "tools": ["web_search", "fetch_page"],
-     "framework": "strands", "domain": "web_research"},
+     "framework": "strands", "domain": "general"},
 ]
 
 
