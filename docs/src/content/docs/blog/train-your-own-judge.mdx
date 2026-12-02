@@ -88,7 +88,7 @@ cd judge/datagen
 B=(--backend vllm --base-url http://localhost:8000/v1 --model-id MiMo-V2.6-Pro-MOPD)
 
 bash recipes/build_training_data.sh --concepts concepts.jsonl --agents agent_registry.jsonl \
-    --out out --presentations 3 --traces-per-level 2 --verify "${B[@]}"
+    --out out --presentations 3 --traces-per-level 2 "${B[@]}"
 ```
 
 `"${B[@]}"` stands in for those flags in every command in this post. The command above is sized for a quick check. At full
@@ -158,23 +158,25 @@ looking for, so most pairs end up at the same, unremarkable score. That is the m
 
 ## Step 2b: Synthesize traces for each rubric
 
-`trace_synth` writes traces for every level of each rubric's scale. Each trace conditions on three things:
+`trace_synth` writes traces for every level of each rubric's scale. It works in families, one per rubric, and every
+trace in a family shares two things:
 
-- **An agent profile**, which is a real system prompt and tool catalogue. Our run drew on 618 open-source agent
-  repositories, so the traces look like what deployed agents do.
-- **The rubric's concept**, so the trace exercises the behavior being judged.
-- **A target score level** from that rubric's scale, such as "partially grounded" or "looped", given by name and by
-  its position on the scale.
+- **An agent profile**, which is a real system prompt and tool catalogue from an agent built for the rubric's domain.
+  Our run drew on 618 open-source agent repositories, so the traces look like what deployed agents do.
+- **An opening user request** in which the rubric's property clearly applies, written by a first call to the teacher.
 
-With `--verify`, a separate call that is not told the target reads the trace and says whether it sits at the bad end,
-the middle, or the good end of the scale. With `--drop-mismatch`, traces that land in the wrong part are dropped.
-Because the pipeline picks the level, every rubric gets examples across its whole scale, including the rare failures
+Each trace in the family then gets **the rubric's scale**, with the definition of every level, and the level it must
+land on, such as "partially grounded" or "looped". Only the judged behavior changes between the traces of a family.
+
+The level asked for is not the training label. Annotation scores every trace against the full rubric, and that score
+becomes the target, so a trace that lands one level off is still a correctly labelled example. Annotation reports how
+often the traces landed where they were aimed. Because the pipeline picks the level, every rubric gets examples across its whole scale, including the rare failures
 that a collected pool almost never contains.
 
 ```bash title="Step 2b · trace_synth"
 python -m judge_data.trace_synth --rubric-library out/rubric_library.jsonl \
     --agent-registry agent_registry.jsonl --out out/pairs.jsonl \
-    --traces-per-level 2 --verify --drop-mismatch "${B[@]}"
+    --traces-per-level 2 "${B[@]}"
 ```
 
 ## Step 3: Annotate
