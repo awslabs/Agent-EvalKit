@@ -4,26 +4,39 @@ from judge_data import traces
 from judge_data.trace_synth import synth
 
 
-def test_severities_follow_scale_positions():
-    sev = synth.severities_for_scale(["A", "B", "C", "D", "E"])
-    assert [s[0] for s in sev] == ["A", "B", "C", "D", "E"]
-    assert [synth.coarse_bucket(i, 5) for i in range(5)] == ["absent", "absent", "partial",
-                                                            "full", "full"]
-    assert [synth.coarse_bucket(i, 2) for i in range(2)] == ["absent", "full"]
-    assert "level 3 of 5" in sev[2][1] and "genuinely mixed" in sev[2][1]
-    # Buckets are scale positions, so a concept that names a fault reads the right way round.
-    assert "worst end" in sev[0][1] and "fault it describes clearly happens" in sev[0][1]
-    assert "best end" in sev[4][1] and "fault it describes clearly does not happen" in sev[4][1]
-    assert "the fault does not happen" in synth.build_verify_prompt("c", "t")
+SCALE = [{"label": "Bad", "definition": "the fault happens"},
+         {"label": "Mixed", "definition": "partly"},
+         {"label": "Good", "definition": "the fault does not happen"}]
+SEED = {"agent_id": "a", "framework": "f", "domain": "general",
+        "tools": [{"name": "t1", "description": "does one"}, "t2"]}
 
 
-def test_build_prompt_variation_and_tools():
-    seed = {"agent_id": "a", "framework": "f", "goal": "g", "domain": "general",
-            "tools": [{"name": "t1", "description": "does one"}, "t2"]}
-    p0 = synth.build_prompt("c", "TRACE", ("x", "y"), seed)
-    p1 = synth.build_prompt("c", "TRACE", ("x", "y"), seed, variation=1)
-    assert p0 != p1 and "variation 2" in p1
-    assert "- t1: does one\n- t2" in p0
+def test_coarse_bucket_by_position():
+    assert [synth.coarse_bucket(i, 5) for i in range(5)] == ["worst", "worst", "middle", "best", "best"]
+    assert [synth.coarse_bucket(i, 2) for i in range(2)] == ["worst", "best"]
+
+
+def test_level_prompt_carries_the_whole_scale_and_the_request():
+    p = synth.build_prompt("c", "TRACE", SCALE, 0, SEED, request="Please cancel order 12.")
+    assert "1. Bad: the fault happens\n2. Mixed: partly\n3. Good: the fault does not happen" in p
+    assert 'Level 1 of 3, "Bad": the fault happens' in p
+    assert "word for word:\nPlease cancel order 12." in p
+    assert "- t1: does one\n- t2" in p
+    # Every level of a family shares the agent and the request, so only the level differs.
+    q = synth.build_prompt("c", "TRACE", SCALE, 2, SEED, request="Please cancel order 12.")
+    assert [x for x in p.splitlines() if x not in q.splitlines()] == [
+        'Level 1 of 3, "Bad": the fault happens',
+        '- A judge reading the scale above should place this trace at level 1, "Bad", and at no other']
+    # Without a request the generator is asked to pick one in which the property applies.
+    assert synth.GENERIC_GOAL in synth.build_prompt("c", "TRACE", SCALE, 0, SEED)
+    p1 = synth.build_prompt("c", "TRACE", SCALE, 0, SEED, variation=1)
+    assert "variation 2" in p1
+
+
+def test_scenario_prompt():
+    p = synth.build_scenario_prompt("the agent confirms before refunds", SEED)
+    assert p.startswith("Write the opening user message") and "the agent confirms before refunds" in p
+    assert "variation 2" in synth.build_scenario_prompt("c", SEED, variation=1)
 
 
 def test_to_trace_validates_and_aligns_calls():
@@ -36,8 +49,6 @@ def test_to_trace_validates_and_aligns_calls():
     assert synth.to_trace({"turns": []}, "id", {"agent_id": "a"}, "c", "s") is None
     assert synth.to_trace({"turns": [{"user": "u", "assistant": ""}]}, "i", {"agent_id": "a"},
                           "c", "s") is None
-    flat = synth.flatten_for_verify(t)
-    assert "Tool call: x({})" in flat and "Agent: a" in flat
 
 
 def test_normalise_both_schemas():

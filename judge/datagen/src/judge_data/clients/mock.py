@@ -25,7 +25,7 @@ STAGES = [
     ("relabel", "Restate each measured property below"),
     ("generate", "You are writing evaluator definitions"),
     ("synth", "You are generating synthetic agent execution traces"),
-    ("verify", "Read the agent trace below and judge one property"),
+    ("scenario", "Write the opening user message for a conversation"),
     ("rubric_features", "You are annotating an evaluation rubric"),
     ("trace_features", "You are annotating an agent trace"),
 ]
@@ -161,9 +161,8 @@ class MockClient:
         ]
         return json.dumps({"turns": turns, "note": "the property shows in the final reply"})
 
-    def _r_verify(self, p: str) -> str:
-        sev = ["absent", "partial", "full"][_h(p) % 3]
-        return json.dumps({"reasoning": "Placed from the final reply.", "severity": sev})
+    def _r_scenario(self, p: str) -> str:
+        return json.dumps({"request": f"I need help with my request from yesterday, reference {_h(p) % 1000}."})
 
     # ── rubric_trace_match ──────────────────────────────────────────────────
     def _r_rubric_features(self, p: str) -> str:

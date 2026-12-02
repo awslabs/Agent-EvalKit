@@ -122,7 +122,7 @@ Not shipped. `trace_synth` reads it, and so does `annotate` on synthesized pairs
 | `tools` | Tool names, or objects with `name`, `description` and optionally `parameters`. Up to 12 are used. |
 | `framework` | Agent framework name. Informational. |
 | `domain` | One of the rubric domains (`customer_service`, `finance`, `general`, ...). A rubric is played by an agent of its own domain, or by a `general` agent when its domain has none. |
-| `goal` | Optional scenario text. Default: "Complete a task in the `<domain>` domain". |
+| `goal` | Optional opening user request. Without one, a first call writes a request in which the rubric's property applies. |
 
 ### Trace pool
 
@@ -181,11 +181,11 @@ id. A literal brace in the prose becomes a parenthesis, so the prompt stays safe
 ### Pairs from trace synthesis
 
 ```json
-{"id": "synth-00000-1-0", "concept": "...", "severity": "Yes", "target_bucket": "full", "verified_severity": "full", "agent_id": "...", "rubric": {...}, "trace": "<generated JSON text>"}
+{"id": "synth-00000-1-0", "concept": "...", "severity": "Yes", "target_index": 1, "agent_id": "...", "request": "...", "rubric": {...}, "trace": "<generated JSON text>"}
 ```
 
-`severity` is the target score label. `target_bucket` is its coarse position on the scale
-(`absent`, `partial`, `full`). `verified_severity` is present with `--verify`.
+`severity` is the target score label and `target_index` its 0-based position on the scale. `request` is the
+opening user message the trace starts from, shared by every level of the family.
 
 ### Training records
 
@@ -296,12 +296,17 @@ python -m judge_data.rubric_build.rerender --library out/rubric_library.jsonl
 ```bash
 python -m judge_data.trace_synth --rubric-library out/rubric_library.jsonl \
     --agent-registry agent_registry.jsonl --out out/pairs.jsonl \
-    --traces-per-level 2 --verify "${B[@]}"
+    --traces-per-level 2 "${B[@]}"
 ```
 
-`--verify` places each trace on absent, partial or full with an independent call that is not told
-the target. `--drop-mismatch` keeps only traces that landed in their target bucket. `--splits train`
-synthesizes only for train rubrics. `--concepts N` samples N rubrics for a quick run.
+Each rubric gets `--traces-per-level` families. A family is one agent, matched to the rubric's
+domain, and one opening user request in which the rubric's property applies, written by a first
+call or taken from the agent's `goal`. The family then gets one trace per level of the scale, each
+from a prompt that shows the whole scale with every level's definition and names the level to land
+on. Only the judged behavior changes inside a family. The level asked for is not the training label:
+annotation scores every trace and that score is the target, and `annotate` reports how often the
+traces landed on their target and whether each rubric's traces reach every third of its scale.
+`--splits train` synthesizes only for train rubrics. `--concepts N` samples N rubrics for a quick run.
 
 ### annotate
 
@@ -417,7 +422,7 @@ Synthesized records use other ids and re-served output contracts, so its checks 
 
 ```bash
 bash recipes/build_training_data.sh --concepts concepts.jsonl --agents agent_registry.jsonl \
-    --out out --presentations 3 --traces-per-level 2 --verify "${B[@]}"
+    --out out --presentations 3 --traces-per-level 2 "${B[@]}"
 ```
 
 ## Embeddings

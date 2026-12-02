@@ -117,6 +117,34 @@ def build_evidence(pair: dict, rubric: dict, tools_by_agent: dict[str, dict[str,
     return ev, ""
 
 
+def report_landing(landed: list[tuple]) -> None:
+    """Where the synthesized traces landed, by the annotator's score, against the level asked for.
+
+    A trace that missed is still correctly labelled, because the annotator's score is the target. This
+    says how well the generator aims, and whether every rubric ends up with examples across its scale."""
+    from judge_data.trace_synth.synth import coarse_bucket
+    scored = [x for x in landed if x[3] is not None]
+    if not landed:
+        return
+
+    def pct(n: int) -> str:
+        return f"{100 * n / max(len(scored), 1):.0f}%"
+    exact = sum(t == v for _r, _n, t, v in scored)
+    near = sum(abs(t - v) <= 1 for _r, _n, t, v in scored)
+    third = sum(coarse_bucket(t, n) == coarse_bucket(v, n) for _r, n, t, v in scored)
+    flip = sum({coarse_bucket(t, n), coarse_bucket(v, n)} == {"worst", "best"} for _r, n, t, v in scored)
+    log(f"landing on the target level, by the annotator's score ({len(scored)} scored, "
+        f"{len(landed) - len(scored)} N/A): exact {pct(exact)}, within one level {pct(near)}, "
+        f"same third of the scale {pct(third)}, opposite end {pct(flip)}")
+    thirds: dict[str, set] = {}
+    need: dict[str, set] = {}
+    for rid, n, _t, v in scored:
+        thirds.setdefault(rid, set()).add(coarse_bucket(v, n))
+        need[rid] = {coarse_bucket(i, n) for i in range(n)}
+    full = sum(thirds[r] >= need[r] for r in thirds)
+    log(f"rubrics whose scored traces reach every third of their scale: {full} of {len(thirds)}")
+
+
 def run(a: argparse.Namespace) -> None:
     """Annotate one pairs JSONL from trace_synth. `a` comes from `annotate.__main__`, with this
     source's defaults filled in and `a.pairs` holding the one input file."""
@@ -196,6 +224,7 @@ def run(a: argparse.Namespace) -> None:
     out = Path(a.out)
     jpath = out.with_name(out.stem + ".judgments.jsonl")
     n_ok = n_na = n_bad = 0
+    landed: list[tuple] = []  # (rubric_id, n_levels, target index, judged index or None for N/A)
     with open(out, "w") as f, open(jpath, "w") as jf:
         for s in skipped:
             jf.write(json.dumps(s, ensure_ascii=False) + "\n")
@@ -224,6 +253,10 @@ def run(a: argparse.Namespace) -> None:
                               if abs(float(s.get("value", 1e9)) - value) < 1e-9), j["score"])
             jf.write(json.dumps({**row, "ok": True, "na": j["na"], "score": label,
                                  "reasoning": j["reasoning"]}, ensure_ascii=False) + "\n")
+            enum = rubric.get("score_enum") or []
+            if pair.get("severity") in enum:
+                landed.append((rubric.get("rubric_id"), len(enum), enum.index(pair["severity"]),
+                               None if j["na"] else (enum.index(label) if label in enum else None)))
             if j["na"]:
                 n_na += 1
                 continue
@@ -243,6 +276,7 @@ def run(a: argparse.Namespace) -> None:
             }, ensure_ascii=False) + "\n")
     log(f"{n_ok} training records -> {out}; N/A {n_na}, failed {n_bad}, skipped {len(skipped)}; "
         f"judgments -> {jpath}")
+    report_landing(landed)
 
     # One file per split (train, test), so training on <out stem>.train.jsonl never
     # sees a rubric the library held out.

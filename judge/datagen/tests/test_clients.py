@@ -96,7 +96,7 @@ def test_mock_dispatch():
     m = MockClient()
     assert m.stage_of("You are generating synthetic agent execution traces ...") == "synth"
     assert m.stage_of("anything else") == "judge"
-    assert json.loads(m.invoke("Read the agent trace below and judge one property.").text)["severity"]
+    assert json.loads(m.invoke("Write the opening user message for a conversation ...").text)["request"]
     assert MockClient(fail_every=1).invoke("x").ok is False
 
 

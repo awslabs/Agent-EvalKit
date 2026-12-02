@@ -58,11 +58,16 @@ def test_concepts_to_training_records(tmp_path, concepts_file, agents_file):
     assert (out / "rubric_build_report.json").exists()
 
     run("judge_data.trace_synth", "--rubric-library", str(out / "rubric_library.jsonl"),
-        "--agent-registry", str(agents_file), "--out", str(out / "pairs.jsonl"), "--verify",
+        "--agent-registry", str(agents_file), "--out", str(out / "pairs.jsonl"),
         *MOCK, cwd=tmp_path)
     pairs = read_jsonl(out / "pairs.jsonl")
     assert len(pairs) == sum(len(r["score_enum"]) for r in lib)
-    assert all(p["verified_severity"] in ("absent", "partial", "full") for p in pairs)
+    # One agent and one opening request per family, shared by every level of the rubric.
+    fam = {}
+    for p in pairs:
+        fam.setdefault(p["rubric"]["rubric_id"], set()).add((p["agent_id"], p["request"]))
+    assert all(len(v) == 1 for v in fam.values()) and all(p["request"] for p in pairs)
+    assert all(p["rubric"]["score_enum"][p["target_index"]] == p["severity"] for p in pairs)
 
     run("judge_data.annotate", "--pairs", str(out / "pairs.jsonl"), "--out",
         str(out / "output.jsonl"), "--agent-registry", str(agents_file), *MOCK, cwd=tmp_path)
@@ -137,7 +142,7 @@ def test_recipe_with_mock_backend(tmp_path, concepts_file, agents_file):
     out = tmp_path / "recipe"
     r = subprocess.run(["bash", str(ROOT / "recipes" / "build_training_data.sh"),
                         "--concepts", str(concepts_file), "--agents", str(agents_file),
-                        "--out", str(out), "--verify", *MOCK], env=env, capture_output=True,
+                        "--out", str(out), *MOCK], env=env, capture_output=True,
                        text=True)
     assert r.returncode == 0, r.stdout + r.stderr
     check_records(read_jsonl(out / "output.jsonl"))

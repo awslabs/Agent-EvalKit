@@ -37,7 +37,6 @@ See the main README for every schema.
 | `--out DIR` | Output directory. Required. |
 | `--presentations N` | Rubrics per concept (default 1). |
 | `--traces-per-level N` | Traces per score level of each rubric (default 1). |
-| `--verify` | Place each trace on absent, partial or full with an independent call. |
 | `--seed N` | Random seed (default 2026). |
 | `--synth-max-tokens N` | Max tokens for one synthesized trace (default 8192). |
 | `--backend`, `--model-id`, `--base-url`, `--api-key`, `--cache`, `--concurrency`, `--chat-template-kwargs` | Model backend, passed to every stage. |
@@ -55,7 +54,7 @@ bash recipes/build_training_data.sh \
     --concepts concepts.jsonl --agents agent_registry.jsonl --out out \
     --backend vllm --base-url http://localhost:8000/v1,http://localhost:8001/v1 \
     --model-id MiMo-V2.6-Pro-MOPD --concurrency 256 \
-    --presentations 3 --traces-per-level 2 --verify
+    --presentations 3 --traces-per-level 2
 ```
 
 Amazon Bedrock with any model id the Converse API serves.

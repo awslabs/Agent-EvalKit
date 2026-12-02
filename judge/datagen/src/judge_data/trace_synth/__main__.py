@@ -2,27 +2,25 @@
 
     python -m judge_data.trace_synth \\
         --rubric-library out/rubric_library.jsonl --agent-registry agent_registry.jsonl \\
-        --out out/pairs.jsonl --traces-per-level 2 --verify \\
+        --out out/pairs.jsonl --traces-per-level 2 \\
         --backend vllm --base-url http://localhost:8000/v1 --model-id MiMo-V2.6-Pro-MOPD
 
-For every rubric and every level of its score scale, `--traces-per-level` traces are generated.
-Each one simulates an agent drawn from the registry (domain matched where possible: its system
-prompt and tools) and is asked to exhibit the rubric's concept at that level. Everything except
-the measured property is meant to stay ordinary, so the judge cannot learn length or drama.
+Every rubric gets `--traces-per-level` families. A family is one agent from the registry, matched
+to the rubric's domain where possible, and one opening user request in which the rubric's property
+applies, written by a first call (or taken from the agent's `goal` field when it has one). Each
+family then gets one trace per level of the rubric's scale, built from the same request, so only
+the measured property changes across the family.
 
-With `--verify`, an independent call places each trace on the coarse absent / partial / full
-scale without being told the target, and the result is stored on the pair as `verified_severity`
-next to `target_bucket`. `--drop-mismatch` keeps only traces that landed in their target bucket.
-
-Output: one pair per line, `{id, concept, severity, target_bucket, agent_id, rubric, trace, ...}`,
-where `trace` is the raw generated JSON text. Feed it to `python -m judge_data.annotate`.
+Output: one pair per line, `{id, concept, severity, target_index, agent_id, request, rubric, trace}`,
+where `severity` is the target label, `target_index` its 0-based position on the scale and `trace`
+the raw generated JSON text. Feed it to `python -m judge_data.annotate`, which reports how often the
+traces landed on their target.
 """
 from __future__ import annotations
 
 import argparse
 import json
 import random
-from collections import Counter
 from pathlib import Path
 
 from judge_data.clients import add_backend_args, client_from_args
@@ -55,10 +53,6 @@ def main() -> None:
                     help="Only rubrics in these library splits, comma separated (e.g. train)")
     ap.add_argument("--traces-per-level", type=int, default=1)
     ap.add_argument("--max-tokens", type=int, default=8192)
-    ap.add_argument("--verify", action="store_true",
-                    help="Place each trace on absent/partial/full with an independent call")
-    ap.add_argument("--drop-mismatch", action="store_true",
-                    help="With --verify, drop traces whose verified bucket is not the target")
     ap.add_argument("--seed", type=int, default=2026)
     add_backend_args(ap)
     a = ap.parse_args()
@@ -92,63 +86,54 @@ def main() -> None:
     if a.concepts > 0:
         base = rng.sample(base, min(a.concepts, len(base)))
 
-    prompts, meta = [], []
-    seen: dict[str, int] = {}  # base prompt -> times drawn, to keep repeats distinct
+    # One family per (rubric, k): an agent and an opening request shared by every level.
+    families = []
     for i, rubric in enumerate(base):
+        for k in range(a.traces_per_level):
+            families.append((i, k, rubric, pick_agent(rubric.get("domain", "general"))))
+
+    seen: dict[str, int] = {}  # prompt -> times drawn, to keep repeats distinct
+
+    def distinct(p: str, rebuild) -> str:
+        n = seen.get(p, 0)
+        seen[p] = n + 1
+        return p if n == 0 else rebuild(n)
+
+    ask = [j for j, f in enumerate(families) if not f[3].get("goal")]
+    sprompts = []
+    for j in ask:
+        _i, _k, rubric, agent = families[j]
+        seed = agent_seed(agent)
+        sprompts.append(distinct(synth.build_scenario_prompt(rubric["concept"], seed),
+                                 lambda n: synth.build_scenario_prompt(rubric["concept"], seed, variation=n)))
+    requests: dict[int, str | None] = {j: f[3].get("goal") for j, f in enumerate(families)}
+    for j, r in zip(ask, client.map(sprompts, max_tokens=600, desc="scenario")):
+        obj = extract_json(r.text) if r.ok else None
+        req = obj.get("request") if isinstance(obj, dict) else None
+        requests[j] = req.strip() if isinstance(req, str) and req.strip() else None
+    log(f"{len(families)} families, {sum(1 for v in requests.values() if v)} with an opening request")
+
+    prompts, meta = [], []
+    for j, (i, k, rubric, agent) in enumerate(families):
+        seed = agent_seed(agent)
         level = rubric.get("level", "TRACE")
-        enum = rubric.get("score_enum") or ["No", "Yes"]
-        for si, sev in enumerate(synth.severities_for_scale(enum)):
-            for k in range(a.traces_per_level):
-                agent = pick_agent(rubric.get("domain", "general"))
-                seed = agent_seed(agent)
-                p = synth.build_prompt(rubric["concept"], level, sev, seed)
-                n = seen.get(p, 0)
-                seen[p] = n + 1
-                prompts.append(p if n == 0 else synth.build_prompt(rubric["concept"], level, sev,
-                                                                  seed, variation=n))
-                meta.append({
-                    "id": f"synth-{i:05d}-{si}-{k}",
-                    "concept": rubric["concept"], "severity": sev[0],
-                    "target_bucket": synth.coarse_bucket(si, len(enum)),
-                    "agent_id": agent["agent_id"], "rubric": rubric,
-                })
+        scale = rubric.get("scale") or [{"label": x, "definition": ""}
+                                        for x in (rubric.get("score_enum") or ["No", "Yes"])]
+        req = requests[j]
+        for si, step in enumerate(scale):
+            build = lambda n=0: synth.build_prompt(rubric["concept"], level, scale, si, seed,
+                                                   request=req, variation=n)
+            prompts.append(distinct(build(), build))
+            meta.append({"id": f"synth-{i:05d}-{si}-{k}", "concept": rubric["concept"],
+                         "severity": step["label"], "target_index": si,
+                         "agent_id": agent["agent_id"], "request": req, "rubric": rubric})
     n_rep = sum(v - 1 for v in seen.values())
     log(f"{len(base)} rubrics -> {len(prompts)} traces to synthesize "
         f"({n_rep} repeat draws given a variation)")
     results = client.map(prompts, max_tokens=a.max_tokens, desc="synth")
 
-    pairs = []
-    for r, m in zip(results, meta):
-        if r.text and len(r.text) > 50:
-            pairs.append({**m, "trace": r.text})
+    pairs = [{**m, "trace": r.text} for r, m in zip(results, meta) if r.text and len(r.text) > 50]
     log(f"{len(pairs)} of {len(prompts)} traces came back")
-
-    if a.verify and pairs:
-        vprompts, vidx = [], []
-        for j, p in enumerate(pairs):
-            obj = extract_json(p["trace"])
-            t = synth.to_trace(obj, p["id"], {"agent_id": p["agent_id"]}, "", p["severity"]) \
-                if isinstance(obj, dict) else None
-            if t is None:
-                continue
-            vprompts.append(synth.build_verify_prompt(p["concept"], synth.flatten_for_verify(t)))
-            vidx.append(j)
-        vres = client.map(vprompts, max_tokens=800, desc="verify")
-        names = [s[0] for s in synth.SEVERITIES]
-        for j, r in zip(vidx, vres):
-            obj = extract_json(r.text)
-            v = str(obj.get("severity", "")).strip().lower() if isinstance(obj, dict) else ""
-            pairs[j]["verified_severity"] = v if v in names else None
-        hit = Counter((p["target_bucket"], p.get("verified_severity")) for p in pairs)
-        judged = sum(n for (t, v), n in hit.items() if v)
-        exact = sum(n for (t, v), n in hit.items() if v and t == v)
-        log(f"verification: {judged} judged, {exact} landed in their target bucket "
-            f"({100 * exact / max(judged, 1):.0f}%): "
-            f"{ {f'{t}->{v}': n for (t, v), n in sorted(hit.items(), key=str)} }")
-        if a.drop_mismatch:
-            before = len(pairs)
-            pairs = [p for p in pairs if p.get("verified_severity") == p["target_bucket"]]
-            log(f"dropped {before - len(pairs)} traces that missed their target bucket")
 
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     with open(a.out, "w") as f:

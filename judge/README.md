@@ -21,7 +21,7 @@ cd datagen
 uv venv && uv pip install -e . && source .venv/bin/activate
 B=(--backend vllm --base-url http://localhost:8000/v1 --model-id <teacher-model>)
 bash recipes/build_training_data.sh --concepts ../examples/concepts.sample.jsonl \
-    --agents ../examples/agents.sample.jsonl --out out --presentations 3 --traces-per-level 2 --verify "${B[@]}"
+    --agents ../examples/agents.sample.jsonl --out out --presentations 3 --traces-per-level 2 "${B[@]}"
 
 # 2. Fine-tune
 cd ../train

@@ -24,7 +24,7 @@
 set -euo pipefail
 
 SEEDS="" CONCEPTS="" AGENTS="" OUT="" RUBRIC_LIB=""
-TRACES_PER_LEVEL=1 PRESENTATIONS=1 SEED=2026 SYNTH_MAX_TOKENS=8192 VERIFY=0
+TRACES_PER_LEVEL=1 PRESENTATIONS=1 SEED=2026 SYNTH_MAX_TOKENS=8192
 BACKEND_ARGS=() EMBED_ARGS=()
 
 usage() { sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; }
@@ -40,7 +40,6 @@ while [[ $# -gt 0 ]]; do
         --traces-per-level)  TRACES_PER_LEVEL="$2"; shift 2 ;;
         --seed)              SEED="$2"; shift 2 ;;
         --synth-max-tokens)  SYNTH_MAX_TOKENS="$2"; shift 2 ;;
-        --verify)            VERIFY=1; shift ;;
         --no-temperature)    BACKEND_ARGS+=("$1"); shift ;;
         --backend|--base-url|--model-id|--api-key|--cache|--concurrency|--chat-template-kwargs|\
 --region|--aws-profile|--role-arn|--additional-model-request-fields)
@@ -80,8 +79,6 @@ else
 fi
 
 # ── Phase 2: trace synthesis ────────────────────────────────────────────
-VERIFY_ARGS=()
-[[ "$VERIFY" == 1 ]] && VERIFY_ARGS=(--verify)
 log "Phase 2: trace synthesis"
 "${PY[@]}" -u -m judge_data.trace_synth \
     --rubric-library "$OUT/rubric_library.jsonl" \
@@ -90,7 +87,6 @@ log "Phase 2: trace synthesis"
     --traces-per-level "$TRACES_PER_LEVEL" \
     --max-tokens "$SYNTH_MAX_TOKENS" \
     --seed "$SEED" \
-    ${VERIFY_ARGS[@]+"${VERIFY_ARGS[@]}"} \
     ${BACKEND_ARGS[@]+"${BACKEND_ARGS[@]}"}
 
 # ── Phase 3: annotation ─────────────────────────────────────────────────
