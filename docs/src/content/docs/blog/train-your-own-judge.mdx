@@ -21,7 +21,7 @@ rubrics, many traces, and a trusted score for every pair.
 
 This post walks through the pipelines we built to make that data, and the recipe we used to train on it. We are
 releasing the code under [`judge/`](https://github.com/awslabs/Agent-EvalKit/tree/main/judge) in this repository, together with [sample records, a sample of the rubric
-library, and the list of rubric concepts](https://github.com/awslabs/Agent-EvalKit/tree/main/judge/examples). Everything here runs with any teacher model you can call. In the example
+library, the list of rubric concepts, and sample agent profiles](https://github.com/awslabs/Agent-EvalKit/tree/main/judge/examples). Everything here runs with any teacher model you can call. In the example
 run below, the teacher is [MiMo-V2.6-Pro](https://huggingface.co/XiaomiMiMo/MiMo-V2.6-Pro-MOPD), an open-weight model under
 the MIT license, served with [vLLM](https://docs.vllm.ai/en/latest/).
 
@@ -186,7 +186,7 @@ rubric, the evidence, the tool list, and the output contract. The teacher scores
 the training target.
 
 ```bash title="Step 3 · annotate"
-# Pairs from step 2b: a JSONL file. Also writes output.train.jsonl and the held out splits
+# Pairs from step 2b: a JSONL file. Also writes output.train.jsonl and output.test.jsonl
 python -m judge_data.annotate --pairs out/pairs.jsonl --out out/output.jsonl \
     --rubric-library out/rubric_library.jsonl --agent-registry agent_registry.jsonl "${B[@]}"
 
@@ -228,7 +228,7 @@ across every size we tried:
 
 ```bash title="Step 4 · judge_train"
 cd judge/train
-bash scripts/setup.sh
+bash scripts/setup.sh && source .venv/bin/activate
 
 # Tokenize once on CPU, then train from the Arrow dataset
 python -m judge_train.data.prepare --config configs/examples/qwen3.5-9b.yaml --num-proc 32
