@@ -80,7 +80,8 @@ of the seven output contracts for each training record, so the records show all 
 
 ## Concepts
 
-One concept per line: `concept_id`, `concept` (a short statement of what is measured), `level`, and `domain`.
+One concept per line: `concept_id`, `concept` (a short statement of what is measured), and `level`. There is no
+`domain`, so the rubric generator draws one for each rubric it writes.
 Pass a concept file to the rubric generator with `--concepts` to build rubrics from concepts directly.
 
 ## Agents
