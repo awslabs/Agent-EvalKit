@@ -20,8 +20,8 @@ fraction of the cost, and you can host it next to your agents. The hard part is 
 rubrics, many traces, and a trusted score for every pair.
 
 This post walks through the pipelines we built to make that data, and the recipe we used to train on it. We are
-releasing the code under [`judge/`](https://github.com/awslabs/Agent-EvalKit/tree/main/judge) in this repository, together with [sample records, a sample of the rubric
-library, the list of rubric concepts, and sample agent profiles](https://github.com/awslabs/Agent-EvalKit/tree/main/judge/examples). Everything here runs with any teacher model you can call. In the example
+releasing the code under [`judge/`](https://github.com/awslabs/Agent-EvalKit/tree/main/judge) in this repository, together with [samples of the training records, the rubric
+library, the rubric concepts, and the agent profiles](https://github.com/awslabs/Agent-EvalKit/tree/main/judge/examples). Everything here runs with any teacher model you can call. In the example
 run below, the teacher is [MiMo-V2.6-Pro](https://huggingface.co/XiaomiMiMo/MiMo-V2.6-Pro-MOPD), an open-weight model under
 the MIT license, served with [vLLM](https://docs.vllm.ai/en/latest/).
 
@@ -106,8 +106,7 @@ scale, with MiMo as the teacher, our example run produced:
 To judge rubrics it has never seen, a model has to train on many different ones. Ours has 4,597 rubrics over 2,320
 concepts, across 16 application domains. It is built in three moves:
 
-1. **Collect seed rubrics.** We gathered about 2,000 from public evaluation datasets and repositories, using Claude
-   Code to find and extract them.
+1. **Collect seed rubrics.** We gathered about 2,000 from public evaluation datasets and repositories.
 2. **Reduce them to concepts.** A concept is one sentence that says what to measure, such as "the agent kept acting
    after the task was already complete". The teacher extracts one from each seed, tags it as session, trace, or tool
    call, and merges duplicates.
@@ -123,7 +122,7 @@ Two steps are optional. `gapfill` writes session and tool-call concepts when you
 the rubric's scale.
 
 ```bash title="Step 1 · rubric_build"
-# From a concept list, such as the one we release
+# From a concept list, such as the sample we release
 python -m judge_data.rubric_build --concepts concepts.jsonl --out out/rubric_library.jsonl \
     --presentations 3 "${B[@]}"
 
@@ -136,8 +135,8 @@ python -m judge_data.rubric_build.gapfill --library out/rubric_library.jsonl \
     --out out/gapfill_library.jsonl --presentations 5 "${B[@]}"
 ```
 
-We release the 2,320 concepts and a sample of 104 rubrics. Point the pipeline at the concept list to rebuild a library
-like ours with your own teacher.
+We release a sample of 100 concepts and 104 rubrics. Point the pipeline at a concept list of your own, or at the
+sample, to build a library with your own teacher.
 
 ## Step 2a: Pair rubrics with traces you already have
 
