@@ -36,12 +36,14 @@ def sft_record(record: dict, pair: dict, judged: dict, prompt: str) -> dict:
     context_layout and reply_quotes_reasoning (slices and invariant checks). `assemble` writes only
     META_KEYS.
 
-    A rubric whose output enum is numeric (the compact layout of a numerical scale) is answered
-    with the number, so the target carries a JSON number."""
+    A numerical rubric is answered with the number, so the target carries a JSON number. `verdict`
+    in meta is the matching label, as on the synthesized path."""
     out_enum = record.get("output_enum") or record.get("score_enum") or []
-    score = judged["score"]
+    score = label = judged["score"]
     if out_enum and not isinstance(out_enum[0], str) and not judged.get("na"):
         score = float(score)
+        label = next((s["label"] for s in record.get("scale") or []
+                      if abs(float(s.get("value", 1e9)) - score) < 1e-9), score)
     return {
         "id": pair["id"],
         "prompt": [{"role": "user", "content": prompt}],
@@ -54,7 +56,7 @@ def sft_record(record: dict, pair: dict, judged: dict, prompt: str) -> dict:
             "n_levels": record.get("n_levels"),
             "output_contract": "native",
             "agent_id": pair.get("agent_id"),
-            "verdict": score,
+            "verdict": label,
             "split": record.get("split"),
             "teacher": pair.get("teacher"),
             "concept_id": record.get("concept_id"),

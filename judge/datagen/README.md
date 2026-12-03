@@ -108,7 +108,8 @@ restated. Generated rubrics that share any 8 word n-gram with any seed are dropp
 
 ### Agent registry
 
-Not shipped. `trace_synth` reads it, and so does `annotate` on synthesized pairs.
+`trace_synth` reads it, and so does `annotate` on synthesized pairs. `examples/agents.sample.jsonl` is a small one
+to start from.
 
 ```json
 {"agent_id": "example/shop-assistant", "source_repo": "https://github.com/example/shop-assistant", "system_prompt": "You help customers with orders.", "tools": [{"name": "get_order", "description": "Look up an order", "parameters": {"type": "object"}}], "framework": "langgraph", "domain": "customer_service"}
@@ -166,7 +167,7 @@ same schema.
 | `language` | The language the rubric is written in. Read by the language holdout. |
 | `scale_type`, `n_levels` | `categorical` or `numerical`, and the number of levels. Together they name the scale family (`binary`, `ordinal_5`, `numerical_4`, `wide_14` and so on). |
 | `score_enum`, `scale` | The score labels, and the scale itself (label, definition, and a value on numerical scales). |
-| `output_enum` | Present only when the judge answers with something other than the labels. A numerical scale in the compact layout is answered by value. |
+| `output_enum` | Present only when the judge answers with something other than the labels. A numerical scale is answered by value. |
 | `task` | The instruction prose. `rerender` rebuilds the prompt from it. |
 | `placeholders` | The evidence slots the prompt needs: `context`, `assistant_turn`, `available_tools`, `tool_turn`. |
 | `rendered_prompt` | The prompt template with evidence slots unfilled. |
@@ -204,7 +205,7 @@ opening user message the trace starts from, shared by every level of the family.
 | `rubric_id`, `concept`, `level`, `n_levels` | The rubric the record judges. |
 | `output_contract` | The output contract of the prompt and the completion. |
 | `agent_id` | The agent the trace simulates or comes from. |
-| `verdict` | The score label the teacher chose. |
+| `verdict` | The score label the teacher chose, also for numerical scales answered by value. |
 | `split` | The rubric's library split. `rubric_trace_match.assemble` writes its own splits here. |
 | `teacher` | The model id that judged the pair. |
 
@@ -305,7 +306,8 @@ call or taken from the agent's `goal`. The family then gets one trace per level 
 from a prompt that shows the whole scale with every level's definition and names the level to land
 on. Only the judged behavior changes inside a family. The level asked for is not the training label:
 annotation scores every trace and that score is the target, and `annotate` reports how often the
-traces landed on their target and whether each rubric's traces reach every third of its scale.
+traces landed on their target and whether each rubric's traces reach the worst, middle and best parts of
+its scale.
 `--splits train` synthesizes only for train rubrics. `--concepts N` samples N rubrics for a quick run.
 
 ### annotate

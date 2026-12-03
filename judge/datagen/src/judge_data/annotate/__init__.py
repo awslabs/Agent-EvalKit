@@ -1,7 +1,7 @@
 """Annotation: a teacher model judges each (rubric, trace) pair with the exact prompt a judge
 receives, and the reply becomes an SFT record `{id, prompt, completion}`.
 
-- render: fill evidence into a rubric's placeholders, in either placeholder spelling
+- render: fill evidence into a rubric's `{context}` style slots
 - prompt: the stored training prompt and the annotator's prompt
 - parse: parse and check a judgement with the rubric's declared scale
 - contracts: re-serve a judgement under other output contracts

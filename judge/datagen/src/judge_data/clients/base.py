@@ -25,7 +25,7 @@ class Result:
     input_tokens: int = 0
     output_tokens: int = 0
     cached: bool = False
-    filtered: bool = False  # the provider refused on content grounds; retrying will not help
+    filtered: bool = False  # the provider refused on content grounds, so retrying will not help
 
 
 @runtime_checkable

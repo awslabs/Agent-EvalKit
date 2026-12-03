@@ -1,10 +1,9 @@
 """Rubric conditioned trace synthesis.
 
-Given a rubric and a target level on its scale, generate an agent trace that exhibits the rubric's
-concept at that level, simulating a real agent profile (system prompt and tools). Optionally verify
-where each trace actually landed with an independent call.
+Given a rubric, generate a family of agent traces, one per level of its scale, that share one agent
+profile (system prompt and tools) and one opening user request, so only the judged behaviour changes.
 
-- synth: prompts, severity mapping, parsing a generated trace into the normalised shape
+- synth: the scenario and level prompts, and parsing a generated trace into the normalised shape
 
 The normalised Trace schema and evidence rendering live in `judge_data.traces`, shared with
 `rubric_trace_match` and `annotate`.

@@ -1,6 +1,6 @@
 """CLI: assemble annotated records into training files laid out for data ablation.
 
-    python -m judge_data.rubric_trace_match.assemble --annotated out/annotated \
+    python -m judge_data.rubric_trace_match.assemble --annotated out/annotated \\
         --rubric-library out/rubric_library.jsonl --out out/training
 
 One file holds every record, because a single source of truth avoids copies drifting apart. Beside
@@ -29,7 +29,7 @@ MATERIALISE = ["train", "test_trace", "test"]
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(prog="python -m judge_data.rubric_trace_match.assemble", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--annotated", action="append", required=True,
                     help="An annotation output directory (annotate on matched pairs), repeatable")
     ap.add_argument("--rubric-library", required=True, help="Rubric library JSONL, whose split decides the held out rubrics")

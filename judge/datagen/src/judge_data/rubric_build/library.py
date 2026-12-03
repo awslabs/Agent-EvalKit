@@ -7,7 +7,7 @@ A concept list is JSONL, one concept per line:
 
 Fields:
   concept     required. A short statement of the observable property being measured.
-  concept_id  optional. Defaults to `c<line number>`. Must be unique.
+  concept_id  optional. Defaults to `c` plus the 0-based line number, as in `c00000`. Must be unique.
   level       SESSION, TRACE or TOOL_CALL. Default TRACE.
   domain      optional. Pins the domain flavour. Otherwise one is sampled per rubric.
   polarity    optional input. "defect" frames every rubric as the presence of a fault.

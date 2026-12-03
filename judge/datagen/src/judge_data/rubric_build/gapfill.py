@@ -31,7 +31,7 @@ from judge_data.utils.io import log, read_jsonl, write_jsonl
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(prog="python -m judge_data.rubric_build.gapfill", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--library", required=True, help="Existing rubric library JSONL")
     ap.add_argument("--out", required=True, help="Output JSONL of the new rubrics only")
     ap.add_argument("--presentations", type=int, default=5, help="Rubrics per authored concept")
@@ -112,7 +112,7 @@ def main() -> None:
     assemble.write_corpus(rubrics, str(out))
     (out.parent / "gapfill_concepts.json").write_text(json.dumps(
         {"kept": kept, "rejected": rejected}, indent=1, ensure_ascii=False))
-    log(f"wrote {len(rubrics)} rubrics -> {out}; levels {dict(Counter(r['level'] for r in rubrics))}")
+    log(f"wrote {len(rubrics)} rubrics -> {out}, levels {dict(Counter(r['level'] for r in rubrics))}")
 
 
 if __name__ == "__main__":

@@ -5,7 +5,7 @@ The trace pool is any JSONL of traces in the normalised Trace schema
 
 - match: rubric and trace feature prompts, scoring, level gating, target selection
 - sample: stratified trace sampling
-- resplit: held out splits by trace, language and concept, with contamination checks
+- resplit: held out splits from the rubric library plus held out traces, with contamination checks
 
 CLIs, in order::
 

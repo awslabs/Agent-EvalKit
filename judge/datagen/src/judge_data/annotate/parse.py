@@ -12,7 +12,7 @@ def parse(text: str, score_enum: list[str], extract_json) -> dict:
     score = str(obj["score"]).strip()
     reasoning = str(obj["reasoning"]).strip()
     # A reply that mentions a reasoning tag is quoting the agent, not wrapping its own answer, so it
-    # is kept as is; the flag makes the one incoherent combination (stripped prompt, judgement still
+    # is kept as is. The flag makes the one incoherent combination (stripped prompt, judgement still
     # citing reasoning) findable later.
     from judge_data.annotate import scrub
     tags = scrub.has_tag(reasoning)

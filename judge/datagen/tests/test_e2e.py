@@ -68,6 +68,7 @@ def test_concepts_to_training_records(tmp_path, concepts_file, agents_file):
         fam.setdefault(p["rubric"]["rubric_id"], set()).add((p["agent_id"], p["request"]))
     assert all(len(v) == 1 for v in fam.values()) and all(p["request"] for p in pairs)
     assert all(p["rubric"]["score_enum"][p["target_index"]] == p["severity"] for p in pairs)
+    assert all(p["id"].startswith(f"synth-{p['rubric']['rubric_id']}-") for p in pairs)
 
     run("judge_data.annotate", "--pairs", str(out / "pairs.jsonl"), "--out",
         str(out / "output.jsonl"), "--agent-registry", str(agents_file), *MOCK, cwd=tmp_path)
@@ -81,7 +82,7 @@ def test_concepts_to_training_records(tmp_path, concepts_file, agents_file):
     # Every concept here is held out, so all records land in test and none in train.
     assert len(read_jsonl(out / "output.test.jsonl")) == len(rows)
     assert {r["meta"]["split"] for r in rows} == {"test"}
-    assert not (out / "output.train.jsonl").exists()
+    assert read_jsonl(out / "output.train.jsonl") == []
 
 
 def test_seeds_path_runs_clean_room(tmp_path):

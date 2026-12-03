@@ -280,7 +280,7 @@ def _p_history(t: Trace, upto_turn: int | None = None,
 def evidence_repr(t: Trace, level: str, target: dict | None = None,
                         tool_specs: dict[str, dict] | None = None) -> dict[str, str]:
     """`evidence_for` in the repr serialisation. `tool_specs` maps a tool name to its
-    {"description", "parameters"} for the catalogue; names without one get None, as in the library."""
+    {"description", "parameters"} for the catalogue. Names without one get None, as in the library."""
     specs = tool_specs or {}
     tools = str([{"name": n, "description": (specs.get(n) or {}).get("description"),
                   "parameters": (specs.get(n) or {}).get("parameters")} for n in t.tool_catalogue])

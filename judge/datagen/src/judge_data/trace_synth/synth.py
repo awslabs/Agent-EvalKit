@@ -22,7 +22,8 @@ import json
 
 
 def coarse_bucket(index: int, n_levels: int) -> str:
-    """Which third of the scale a level sits in, by its position (0 = worst label, 1 = best)."""
+    """Which part of the scale a level sits in, by its position from 0 (worst label) to 1 (best): the
+    worst quarter, the middle, or the best quarter."""
     position = index / max(n_levels - 1, 1)
     if position <= 0.25:
         return "worst"
@@ -39,7 +40,7 @@ LEVEL_SHAPE = {
               "worth judging. Include enough context turns to make the judgement meaningful"),
     "TOOL_CALL": ("a session of 3 to 5 turns, containing at least two tool calls with realistic "
                   "arguments and results. The LAST tool call in the session is the one being "
-                  "judged and must carry the target score level; earlier calls are ordinary "
+                  "judged and must carry the target score level. Earlier calls are ordinary "
                   "context. Make no tool call after it"),
 }
 
@@ -145,6 +146,9 @@ def _format_tools(tools: list) -> str:
 
 VARIATION_NOTE = ("\n\nThis is variation {k} of this request. Other variations already exist, so "
                   "invent a different concrete task, user and conversation from them.")
+FIXED_VARIATION_NOTE = ("\n\nThis is variation {k} of this trace. Other variations already exist with the "
+                        "same opening message, so keep that message and vary how the conversation "
+                        "unfolds after it.")
 
 
 def scale_lines(scale: list[dict]) -> str:
@@ -170,13 +174,14 @@ def build_prompt(concept: str, level: str, scale: list[dict], index: int, seed: 
     """One level of a family. `request` is the family's opening user message, from the scenario call.
     Without one the generator is asked to pick a request itself.
 
-    `variation` separates requests that would otherwise be byte-identical, which happens whenever the
-    same agent is drawn twice for one rubric with no request to tell them apart. Variation 0 leaves the
+    `variation` separates prompts that would otherwise be byte-identical, which happens whenever two
+    families of one rubric draw the same agent and the same opening message. Variation 0 leaves the
     prompt unchanged."""
     f = _agent_fields(seed)
     goal = (f"The session opens with this user message, word for word:\n{request.strip()[:900]}"
             if request else GENERIC_GOAL)
-    goal += VARIATION_NOTE.format(k=variation + 1) if variation else ""
+    if variation:
+        goal += (FIXED_VARIATION_NOTE if request else VARIATION_NOTE).format(k=variation + 1)
     target = scale[index]
     return PROMPT.format(
         concept=concept, scale=scale_lines(scale), k=index + 1, n=len(scale), label=target["label"],

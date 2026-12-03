@@ -135,14 +135,15 @@ def report_landing(landed: list[tuple]) -> None:
     flip = sum({coarse_bucket(t, n), coarse_bucket(v, n)} == {"worst", "best"} for _r, n, t, v in scored)
     log(f"landing on the target level, by the annotator's score ({len(scored)} scored, "
         f"{len(landed) - len(scored)} N/A): exact {pct(exact)}, within one level {pct(near)}, "
-        f"same third of the scale {pct(third)}, opposite end {pct(flip)}")
+        f"same part of the scale (worst, middle, best) {pct(third)}, opposite end {pct(flip)}")
     thirds: dict[str, set] = {}
     need: dict[str, set] = {}
     for rid, n, _t, v in scored:
         thirds.setdefault(rid, set()).add(coarse_bucket(v, n))
         need[rid] = {coarse_bucket(i, n) for i in range(n)}
     full = sum(thirds[r] >= need[r] for r in thirds)
-    log(f"rubrics whose scored traces reach every third of their scale: {full} of {len(thirds)}")
+    log(f"rubrics whose scored traces reach the worst, middle and best parts of their scale: "
+        f"{full} of {len(thirds)}")
 
 
 def run(a: argparse.Namespace) -> None:
@@ -247,10 +248,15 @@ def run(a: argparse.Namespace) -> None:
                 continue
             value, label = j["score"], j["score"]
             numeric_out = enum_out and not isinstance(enum_out[0], str)
-            if numeric_out and not j["na"]:  # the compact layout answers a numerical scale by value
+            if numeric_out and not j["na"]:  # a numerical scale is answered by value
                 value = float(j["score"])
                 label = next((s["label"] for s in rubric.get("scale", [])
-                              if abs(float(s.get("value", 1e9)) - value) < 1e-9), j["score"])
+                              if abs(float(s.get("value", 1e9)) - value) < 1e-9), None)
+                if label is None:  # no scale to read the labels from, so match by position
+                    vals = [float(x) for x in enum_out]
+                    labels = rubric.get("score_enum") or []
+                    label = labels[vals.index(value)] if value in vals and len(labels) == len(vals) \
+                        else j["score"]
             jf.write(json.dumps({**row, "ok": True, "na": j["na"], "score": label,
                                  "reasoning": j["reasoning"]}, ensure_ascii=False) + "\n")
             enum = rubric.get("score_enum") or []
@@ -274,18 +280,18 @@ def run(a: argparse.Namespace) -> None:
                                     "output_contract": contract, "teacher": teacher,
                                     "split": resplit.assign({"rubric_id": rubric["rubric_id"]}, plan)}),
             }, ensure_ascii=False) + "\n")
-    log(f"{n_ok} training records -> {out}; N/A {n_na}, failed {n_bad}, skipped {len(skipped)}; "
+    log(f"{n_ok} training records -> {out}, N/A {n_na}, failed {n_bad}, skipped {len(skipped)}, "
         f"judgments -> {jpath}")
     report_landing(landed)
 
     # One file per split (train, test), so training on <out stem>.train.jsonl never
     # sees a rubric the library held out.
-    handles, n_split = {}, Counter()
+    # Both files are always written, so a rerun never leaves a stale one beside the main file.
+    handles = {sp: open(out.with_name(f"{out.stem}.{sp}.jsonl"), "w") for sp in ("train", "test")}
+    n_split = Counter()
     with open(out) as f:
         for line in f:
             sp = json.loads(line)["meta"].get("split", "train")
-            if sp not in handles:
-                handles[sp] = open(out.with_name(f"{out.stem}.{sp}.jsonl"), "w")
             handles[sp].write(line)
             n_split[sp] += 1
     for h in handles.values():

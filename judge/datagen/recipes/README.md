@@ -107,7 +107,7 @@ python -m judge_data.annotate --pairs out/match \
     --rubric-library out/rubric_library.jsonl --out out/annotated --strip-pct 30 "${B[@]}"
 python -m judge_data.rubric_trace_match.assemble --annotated out/annotated \
     --rubric-library out/rubric_library.jsonl --out out/training
-python -m judge_data.rubric_trace_match.verify --file out/training/training.jsonl \
+python -m judge_data.rubric_trace_match.verify --annotated out/annotated \
     --rubric-library out/rubric_library.jsonl
 ```
 

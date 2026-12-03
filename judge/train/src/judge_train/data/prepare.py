@@ -130,7 +130,8 @@ def prepare(config_path: str, num_proc: int = 1, output: str | None = None) -> d
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description="Pre-tokenize JSONL into an Arrow dataset")
+    parser = argparse.ArgumentParser(prog="python -m judge_train.data.prepare",
+                                     description="Pre-tokenize JSONL into an Arrow dataset")
     parser.add_argument("--config", required=True, help="Training YAML config")
     parser.add_argument("--num-proc", type=int, default=1, help="Tokenization worker processes")
     parser.add_argument("--output", default=None, help="Override data.tokenized_data_path")

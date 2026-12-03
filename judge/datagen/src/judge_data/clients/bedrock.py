@@ -5,7 +5,7 @@ credential sets (AWS profiles, regions, or roles to assume), each with its own c
 Role credentials are refreshed automatically on long runs.
 
 Model specific request fields (for example a reasoning or thinking switch) go through
-`additional_model_request_fields`. Some models reject `temperature`; pass `send_temperature=False`
+`additional_model_request_fields`. Some models reject `temperature`. Pass `send_temperature=False`
 for those.
 """
 from __future__ import annotations

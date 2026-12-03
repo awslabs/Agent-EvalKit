@@ -43,9 +43,9 @@ from judge_data.utils.jsonx import extract_json
 def derive_target(rec: dict, t: dict, pair: dict) -> dict | None:
     """Which turn or tool call this rubric is applied to.
 
-    Matching chose the target during selection and carries it on the pair. Synthesis did not,
-    because a generated trace has no injected point of interest, so the obvious choice per level is
-    made here. Returning None means the pair cannot be annotated at this level.
+    Matching chooses the target during selection and carries it on the pair. A pair without one gets
+    the obvious choice for its level here. Returning None means the pair cannot be annotated at this
+    level.
     """
     if pair.get("target") is not None:
         return pair["target"]
@@ -221,7 +221,7 @@ def run(a: argparse.Namespace) -> None:
     print("  N/A rate by source:", {
         s: round(sum(1 for x in ok if x["meta"]["source"] == s and x["meta"]["is_na"])
                  / max(sum(1 for x in ok if x["meta"]["source"] == s), 1), 3)
-        for s in ("matching", "synthesis")})
+        for s in sorted({x["meta"]["source"] for x in ok})})
     print(f"tokens in={pool.total_in} out={pool.total_out}")
     print(f"\nnext: python -m judge_data.rubric_trace_match.assemble --annotated {out} "
           f"--rubric-library {a.rubric_library} --out <dir>")

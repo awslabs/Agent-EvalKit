@@ -33,7 +33,7 @@ def rerender(r: dict) -> dict:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(prog="python -m judge_data.rubric_build.rerender", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--library", required=True)
     ap.add_argument("--backup-suffix", default=".pre_rerender")
     a = ap.parse_args()

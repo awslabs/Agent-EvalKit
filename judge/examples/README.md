@@ -55,6 +55,8 @@ One JSON object per line.
 | `agent_id` | The open-source agent profile the trace was conditioned on |
 | `verdict` | The teacher's score, which is the training target |
 
+Records the pipeline writes also carry `split` and `teacher` in `meta`. The samples leave those two out.
+
 ## Rubrics
 
 One rubric per line.

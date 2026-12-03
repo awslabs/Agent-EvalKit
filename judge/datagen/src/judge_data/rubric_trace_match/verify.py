@@ -1,8 +1,8 @@
 """CLI: per record invariant checks over a matched-pair annotation output or an assembled file, streaming.
 
-    python -m judge_data.rubric_trace_match.verify --annotated out/annotated \
+    python -m judge_data.rubric_trace_match.verify --annotated out/annotated \\
         --rubric-library out/rubric_library.jsonl [--limit N]
-    python -m judge_data.rubric_trace_match.verify --file out/training/training.jsonl \
+    python -m judge_data.rubric_trace_match.verify --file out/training/training.jsonl \\
         --rubric-library out/rubric_library.jsonl
 
 This exists because the failures that matter in this pipeline are silent. A prompt that still
@@ -31,7 +31,7 @@ from judge_data.utils.io import read_jsonl
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(prog="python -m judge_data.rubric_trace_match.verify", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--annotated", default=None, help="An annotation output directory (annotate on matched pairs)")
     ap.add_argument("--file", default=None,
                     help="A JSONL file directly, for checking an assembled training file")
@@ -142,9 +142,14 @@ def main() -> None:
                     flag("score outside declared scale", rid, f"{score!r} not in {enum}")
                 if score.upper() == "N/A":
                     flag("score is N/A but is_na is not set", rid)
-            if str(m.get("verdict")) != score:
+            # meta.verdict is the label. A numerical rubric is answered by value, so map it back.
+            want = score
+            for x in (rec or {}).get("scale") or []:
+                if "value" in x and _in_enum(score, [x["value"]]):
+                    want = x["label"]
+            if str(m.get("verdict")) != want:
                 flag("meta.verdict disagrees with the completion score", rid,
-                     f"{m.get('verdict')!r} vs {score!r}")
+                     f"{m.get('verdict')!r} vs {want!r}")
 
             # Evidence format contracts, the two axes added by the scrub policy.
             ts = m.get("thinking_stripped")

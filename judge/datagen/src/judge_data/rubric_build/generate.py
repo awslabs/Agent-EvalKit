@@ -125,8 +125,8 @@ LEVEL_NOTE = {
     "TRACE": ("The judge sees the conversation so far and one assistant response singled out as "
               "the target. It is judging that one response."),
     "TOOL_CALL": ("The judge sees the conversation up to the call, the catalogue of available "
-                  "tools, and one tool call singled out as the target. It cannot see what "
-                  "happened after the call."),
+                  "tools, and one tool call singled out as the target, with that call's result. "
+                  "It cannot see anything that happened after the call."),
 }
 
 GENERATE_PROMPT = """You are writing evaluator definitions for an agent evaluation service. Each one

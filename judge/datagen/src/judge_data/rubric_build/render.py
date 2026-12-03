@@ -24,7 +24,7 @@ EVIDENCE = {
                   ("Target Tool Call", "tool_turn")],
 }
 
-# Headings that frame {context} in the compact layout.
+# Headings that frame {context}.
 CONTEXT_HEADINGS = [
     "## Conversation record", "## Conversation History", "## Previous turns:",
     "## Conversation history ##", "## Context",
@@ -176,17 +176,15 @@ def render_record(rubric_id: str, concept: str, level: str, task: str, scale: li
                   spec: dict, concept_id: str | None = None) -> dict:
     """Turn one generated (task, scale) plus its presentation spec into a library record.
 
-    `spec` is `generate.Spec.as_dict()`. It supplies the domain, language and context heading. A
-    heading it lacks (`rerender` passes only domain and language) is drawn from the rubric id, so
-    re-renders reproduce. The other presentation axes come from `presentation`.
+    `spec` is `generate.Spec.as_dict()`. It supplies the domain and language. The heading over the
+    conversation and the other presentation axes are drawn from the rubric id, so `rerender`, which
+    passes only domain and language, reproduces the prompt a fresh build wrote.
     """
     rng = random.Random(rubric_id)
     # The draw sequence is part of the output, so every rubric renders the same way on every run.
     # The first draw is not used.
-    if not spec.get("context_heading"):
-        rng.randrange(2)
-    context_heading = spec.get("context_heading") or rng.choice(
-        SESSION_HEADINGS if level == "SESSION" else CONTEXT_HEADINGS)
+    rng.randrange(2)
+    context_heading = rng.choice(SESSION_HEADINGS if level == "SESSION" else CONTEXT_HEADINGS)
     # A slot prompt may be filled with str.format(), so a literal brace would break it.
     debrace = str.maketrans("{}", "()")
     task = PLACEHOLDER_RE.sub("", task).strip().translate(debrace)

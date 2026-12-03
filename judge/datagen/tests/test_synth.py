@@ -30,7 +30,10 @@ def test_level_prompt_carries_the_whole_scale_and_the_request():
     # Without a request the generator is asked to pick one in which the property applies.
     assert synth.GENERIC_GOAL in synth.build_prompt("c", "TRACE", SCALE, 0, SEED)
     p1 = synth.build_prompt("c", "TRACE", SCALE, 0, SEED, variation=1)
-    assert "variation 2" in p1
+    assert "variation 2" in p1 and "invent a different concrete task" in p1
+    # With a fixed opening message a repeat keeps the message and varies what follows.
+    p2 = synth.build_prompt("c", "TRACE", SCALE, 0, SEED, request="Hi.", variation=1)
+    assert "keep that message" in p2 and "invent a different concrete task" not in p2
 
 
 def test_scenario_prompt():

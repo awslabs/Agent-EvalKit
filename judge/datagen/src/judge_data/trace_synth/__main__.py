@@ -79,7 +79,10 @@ def main() -> None:
 
     # The same rubrics annotate would skip later, so no trace is written for them.
     base = [r for r in rubrics if r.get("concept") and not r.get("exclude_reason")
-            and len(r.get("score_enum") or []) <= 20]
+            and len(r.get("score_enum") or []) <= 20 and r.get("level") in synth.LEVEL_SHAPE]
+    if len(base) < len(rubrics):
+        log(f"{len(rubrics) - len(base)} rubrics skipped: no concept, excluded, more than 20 levels, "
+            f"or a level other than {', '.join(synth.LEVEL_SHAPE)}")
     if a.splits:
         want = set(a.splits.split(","))
         base = [r for r in base if r.get("split", "train") in want]
@@ -116,7 +119,7 @@ def main() -> None:
     prompts, meta = [], []
     for j, (i, k, rubric, agent) in enumerate(families):
         seed = agent_seed(agent)
-        level = rubric.get("level", "TRACE")
+        level = rubric["level"]
         scale = rubric.get("scale") or [{"label": x, "definition": ""}
                                         for x in (rubric.get("score_enum") or ["No", "Yes"])]
         req = requests[j]
@@ -124,7 +127,7 @@ def main() -> None:
             build = lambda n=0: synth.build_prompt(rubric["concept"], level, scale, si, seed,
                                                    request=req, variation=n)
             prompts.append(distinct(build(), build))
-            meta.append({"id": f"synth-{i:05d}-{si}-{k}", "concept": rubric["concept"],
+            meta.append({"id": f"synth-{rubric['rubric_id']}-{si}-{k}", "concept": rubric["concept"],
                          "severity": step["label"], "target_index": si,
                          "agent_id": agent["agent_id"], "request": req, "rubric": rubric})
     n_rep = sum(v - 1 for v in seen.values())

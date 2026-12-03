@@ -23,6 +23,16 @@ def test_render_record_slots_match_level(level, rid):
     assert "output_enum" not in r  # categorical scale, so the answer is the label
 
 
+def test_rerender_reproduces_a_fresh_build():
+    # A spec's own heading is not used, so rerender (which passes only domain and language) matches.
+    spec = {**generate.sample_spec(random.Random(2), "SESSION").as_dict(), "context_heading": "## User Prompt"}
+    fresh = render.render_record("h1", "c", "SESSION", "t", SCALE, spec)
+    again = render.render_record("h1", "c", "SESSION", "t", SCALE, {"domain": spec["domain"],
+                                                                     "language": spec["language"]})
+    assert fresh["rendered_prompt"] == again["rendered_prompt"]
+    assert "## User Prompt" not in fresh["rendered_prompt"] and "Previous" not in fresh["rendered_prompt"]
+
+
 def test_render_is_deterministic():
     spec = generate.sample_spec(random.Random(1), "TRACE").as_dict()
     a = render.render_record("same", "c", "TRACE", "t", SCALE, spec)

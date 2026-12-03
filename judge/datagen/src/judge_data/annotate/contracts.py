@@ -6,11 +6,11 @@ output block is rewritten and the same judgement is re-serialised to match, so a
 needs its own annotation pass.
 
 Contracts:
-  native          the rubric's own block; target ```json {"reasoning", "score"}```
-  score_only      schema without the reasoning property (a verdict only judge); ```json {"score"}```
-  verdict_fenced  the score key renamed "verdict"; fenced
-  verdict_bare    the score key renamed "verdict"; bare JSON, the fence instruction dropped
-  score_first     score before reasoning in schema and target; fenced
+  native          the rubric's own block. Target ```json {"reasoning", "score"}```
+  score_only      schema without the reasoning property (a verdict only judge). Target ```json {"score"}```
+  verdict_fenced  the score key renamed "verdict", fenced
+  verdict_bare    the score key renamed "verdict", bare JSON, the fence instruction dropped
+  score_first     score before reasoning in schema and target, fenced
   keyvalue        "Reasoning: ...\\nScore: ..." lines instead of JSON
   xml             <reasoning>...</reasoning><score>...</score> instead of JSON
 """
@@ -61,7 +61,7 @@ def _schema_span(prompt: str) -> tuple[int, int, dict] | None:
 
 
 def apply(prompt: str, contract: str, enum: list) -> str | None:
-    """The prompt with its output block rewritten for `contract`; None if it cannot be done exactly."""
+    """The prompt with its output block rewritten for `contract`, or None if that cannot be done exactly."""
     if contract == "native":
         return prompt
     a = prompt.find(ANCHOR)

@@ -217,7 +217,7 @@ def main(config_path: str):
 
 
 def cli(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description="SFT training for the judge model")
+    parser = argparse.ArgumentParser(prog="python -m judge_train.train", description="SFT training for the judge model")
     parser.add_argument("--config", required=True, help="Training YAML config")
     args = parser.parse_args(argv)
     main(args.config)
